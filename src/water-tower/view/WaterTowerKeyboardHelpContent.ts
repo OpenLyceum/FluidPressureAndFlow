@@ -5,7 +5,8 @@
  * The tank, sluice gate, and hose are KeyboardDragListeners, so dragging is
  * documented with MoveDraggableItemsKeyboardHelpSection rather than a second
  * HotkeyData. Sliders, the faucet, and the time controls use the matching
- * scenery-phet sections.
+ * scenery-phet sections; the control panel's checkboxes get the basic-actions
+ * checkbox row.
  */
 
 import {
@@ -25,7 +26,7 @@ export class WaterTowerKeyboardHelpContent extends TwoColumnKeyboardHelpContent 
         new SliderControlsKeyboardHelpSection(),
         new FaucetControlsKeyboardHelpSection(),
       ],
-      [new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
+      [new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection({ withCheckboxContent: true })],
     );
   }
 }
