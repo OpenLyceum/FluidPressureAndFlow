@@ -7,14 +7,14 @@ Architecture and the decisions behind it. The physics is in
 
 ```
 src/
-  FluidPressureAndFlowColors.ts      every ProfileColorProperty
-  FluidPressureAndFlowConstants.ts   named SI constants
+  FluidPressureAndFlowColors.ts      every ProfileColorProperty (all view/theme colours)
+  FluidPressureAndFlowConstants.ts   named SI constants and hoisted layout/view settings
   FluidPressureAndFlowNamespace.ts
   i18n/            StringManager + strings_{en,es,fr}.json
   preferences/     PreferencesModel, PreferencesNode, queryParameters
   common/
-    model/         shared base model, sensors, units, air pressure, fluid colour
-    view/          instruments, backdrop, accordion boxes, unit slider, ruler
+    model/         shared base model, sensors, units, air pressure
+    view/          instruments, fluid colour, backdrop, accordion boxes, unit slider, ruler
   under-pressure/  model/ + view/    Screen 1
   flow/            model/ + view/    Screen 2
   water-tower/     model/ + view/    Screen 3
@@ -23,6 +23,9 @@ src/
 Screen folders are kebab-case, each with `model/` and `view/`, and `model/` never
 imports from `view/`. This is the fleet convention
 ([Baton/CONVENTIONS.md](https://github.com/OpenLyceum/Baton/blob/main/CONVENTIONS.md) §2).
+Cross-cutting SI values and view/layout settings live in
+`FluidPressureAndFlowConstants.ts`, while per-pool and pipe geometry stay
+documented as module constants in their own model files.
 
 ## What is shared, and why
 
@@ -137,21 +140,30 @@ accumulator does not.
   [#333](https://github.com/phetsims/fluid-pressure-and-flow/issues/333),
   [#306](https://github.com/phetsims/fluid-pressure-and-flow/issues/306) and
   [#279](https://github.com/phetsims/fluid-pressure-and-flow/issues/279).
-- **A local cubic spline** (`flow/model/spline.ts`) replaces upstream's bundled
-  `numeric.js` global, which was duplicated across two PhET repos
+- **A local cubic spline** (`src/flow/model/spline.ts`) replaces upstream PhET's
+  bundled `numeric.js` global, which was duplicated across two PhET repos
   ([#206](https://github.com/phetsims/fluid-pressure-and-flow/issues/206)).
 - **Full keyboard and screen-reader support**, which upstream has none of. Every
   interactive node carries an `accessibleName` from the `a11y` string group; every
   `DragListener` is paired with a `KeyboardDragListener`; each screen has a
-  `ScreenSummaryContent` with a live details paragraph and an explicit
-  `pdomOrder`.
+  `ScreenSummaryContent` with a live details paragraph, an explicit `pdomOrder`,
+  and a `*KeyboardHelpContent` dialog (Water Tower includes
+  `MoveDraggableItemsKeyboardHelpSection`, `SliderControlsKeyboardHelpSection`,
+  `FaucetControlsKeyboardHelpSection`, `TimeControlsKeyboardHelpSection`, and
+  `BasicActionsKeyboardHelpSection({ withCheckboxContent: true })`).
+  `KeyboardDragListener`s avoid `drag:` callbacks — announcing via
+  `positionProperty.lazyLink` (`BarometerNode`, `VelocitySensorNode`) or driving
+  an internal `Vector2Property` (`HoseNode`'s nozzle angle) — and call
+  `interrupt()` when a draggable node hides (`BarometerNode`,
+  `VelocitySensorNode`, `FluxMeterNode`, `HoseNode`), so `stepTimer` cannot fire
+  after pointer release and assert under `?fuzzBoard`.
 - **Dynamic locale from day one** — upstream's publication blocker
   [#341](https://github.com/phetsims/fluid-pressure-and-flow/issues/341). Three
   locales ship, with build-time key parity enforced in `StringManager.ts`.
-- **Colours go through `FluidPressureAndFlowColors.ts`**, which is where the
-  water/sky contrast question
-  ([#327](https://github.com/phetsims/fluid-pressure-and-flow/issues/327)) can be
-  addressed in one place.
+- **Colours go through `FluidPressureAndFlowColors.ts`**, which holds every
+  theme and view `ProfileColorProperty` and is where the water/sky contrast
+  question ([#327](https://github.com/phetsims/fluid-pressure-and-flow/issues/327))
+  can be addressed in one place.
 
 ## Colour profile
 
@@ -162,7 +174,7 @@ places. Projector mode lightens the ground and strengthens every stroke rather
 than inverting anything.
 
 The water's colour is not a profile colour: it is a continuous function of fluid
-density (`common/model/fluidColor.ts`), so it cannot be a fixed pair of values.
+density (`src/common/view/fluidColor.ts`), so it cannot be a fixed pair of values.
 The stroke around it is a profile colour, since that stays constant.
 
 ## Object lifetime
@@ -171,7 +183,14 @@ Each screen's model, view and screen-summary content are created once and live a
 sim. Their `link`s and `DerivedProperty`s (for example the six links in `WaterTowerModel` and the
 seven in `UnderPressureScreenView`) connect objects that are torn down together, never, so they are
 not unlinked and those classes do not dispose them. Nodes created and removed at runtime must dispose
-what they attach; the leak suite covers the screen models.
+what they attach; `tests/memory-leak.test.ts` covers the three screen models plus
+`InstrumentDescriptionProperty`, `SkyGroundNode`, and `UnitSlider` via `describeDisposalLeaks`.
+
+## Tooling and runtime
+
+Node >= 26 is required (`engines.node` and `devEngines.runtime` in `package.json`).
+TypeScript utility scripts under `scripts/` (`generate-icons.ts`, `test-fuzz.ts`)
+run directly with `node` using native type stripping rather than `tsx`.
 
 ## Tests
 
@@ -180,14 +199,15 @@ what they attach; the leak suite covers the screen models.
 | Suite | What it protects |
 |---|---|
 | `common/airPressure` | both anchors of the air column and its linearity |
-| `common/units` | every quantity round-trips through every unit system |
+| `common/units`, `common/sharedUnits` | every quantity round-trips through every unit system; shared unit state |
 | `under-pressure/pressure` | one test per learning goal, including shape-independence |
 | `under-pressure/ChamberPoolModel` | the press, and the 5:1 coupling ratio |
 | `flow/spline` | interpolation, natural end condition, clamping |
 | `flow/Pipe` | continuity, the minimum-height clamp, the friction profile |
 | `flow/bernoulli` | constant total head, no negative pressure, tracer containment |
-| `water-tower/torricelli` | `v = √(2gh)`, its two independences, volume conservation |
-| `memory-leak` | dispose regressions on the three screen models |
+| `water-tower/torricelli`, `water-tower/Hose` | `v = √(2gh)`, its two independences, volume conservation, hose geometry/pressure |
+| `memory-leak` | dispose regressions on the three screen models, `InstrumentDescriptionProperty`, `SkyGroundNode`, and `UnitSlider` |
+| `browser/instruments.spec.ts`, `soak/`, `fuzz/` | browser instrument interaction, headless and Reset-All browser memory soaks, and `?fuzz`/`?fuzzBoard` smoke |
 
 Several of these encode claims the sim makes *to a student*. If one breaks, the
 sim is teaching something false — a worse failure than a crash, and a quieter one.
