@@ -63,8 +63,6 @@
     "speed": "Rapidez",
     "valueWithUnitsPattern": "{{value}} {{units}}",
     "unknownValue": "—",
-    "slowMotion": "Cámara lenta",
-    "normal": "Normal",
     "open": "abierto",
     "closed": "cerrado"
   },

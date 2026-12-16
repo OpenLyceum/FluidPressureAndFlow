@@ -63,8 +63,6 @@
     "speed": "Speed",
     "valueWithUnitsPattern": "{{value}} {{units}}",
     "unknownValue": "—",
-    "slowMotion": "Slow Motion",
-    "normal": "Normal",
     "open": "open",
     "closed": "closed"
   },
