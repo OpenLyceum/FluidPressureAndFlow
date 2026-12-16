@@ -110,9 +110,15 @@ export class SensorToolboxNode extends FluidPressureAndFlowPanel {
       slots.push(slot);
     }
 
-    super(new HBox({ spacing: SENSOR_TOOLBOX_NODE_SETTINGS.CONSTRUCTOR_SPACING, align: "center", children: slots }));
+    const content = new HBox({
+      spacing: SENSOR_TOOLBOX_NODE_SETTINGS.CONSTRUCTOR_SPACING,
+      align: "center",
+      children: slots,
+    });
+    super(content);
 
     this.disposeSensorToolboxNode = () => {
+      content.disposeSubtree();
       for (const dispose of disposers) {
         dispose();
       }
@@ -120,7 +126,7 @@ export class SensorToolboxNode extends FluidPressureAndFlowPanel {
   }
 
   public override dispose(): void {
-    this.disposeSensorToolboxNode();
     super.dispose();
+    this.disposeSensorToolboxNode();
   }
 }

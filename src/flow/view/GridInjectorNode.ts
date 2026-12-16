@@ -58,8 +58,9 @@ export class GridInjectorNode extends Node {
 
     const bulb = new Image(injectorBulbImage, { scale: BULB_SCALE });
 
+    const plunger = new Circle(PLUNGER_RADIUS, { fill: FluidPressureAndFlowColors.injectorButtonColorProperty });
     const button = new RoundPushButton({
-      content: new Circle(PLUNGER_RADIUS, { fill: FluidPressureAndFlowColors.injectorButtonColorProperty }),
+      content: plunger,
       listener: inject,
       enabledProperty: isReadyProperty,
       baseColor: FluidPressureAndFlowColors.injectorButtonColorProperty,
@@ -84,9 +85,11 @@ export class GridInjectorNode extends Node {
     reposition();
 
     this.disposeGridInjectorNode = () => {
-      isReadyProperty.dispose();
       positionMultilink.dispose();
       button.dispose();
+      plunger.dispose();
+      bulb.dispose();
+      isReadyProperty.dispose();
     };
   }
 

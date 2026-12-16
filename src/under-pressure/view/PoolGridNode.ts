@@ -91,17 +91,20 @@ export class PoolGridNode extends Node {
       },
     );
 
-    this.children = [
-      new Path(lines, {
-        stroke: FluidPressureAndFlowColors.gridLineColorProperty,
-        lineWidth: 1,
-        lineDash: [POOL_GRID_NODE_SETTINGS.CONSTRUCTOR_LINE_DASH_DASH, 3],
-      }),
-      ...labelNodes,
-    ];
+    const gridLinesPath = new Path(lines, {
+      stroke: FluidPressureAndFlowColors.gridLineColorProperty,
+      lineWidth: 1,
+      lineDash: [POOL_GRID_NODE_SETTINGS.CONSTRUCTOR_LINE_DASH_DASH, 3],
+    });
+
+    this.children = [gridLinesPath, ...labelNodes];
 
     this.disposePoolGridNode = () => {
       labelMultilink.dispose();
+      gridLinesPath.dispose();
+      for (const label of labelNodes) {
+        label.dispose();
+      }
     };
   }
 

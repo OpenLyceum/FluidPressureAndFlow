@@ -118,9 +118,12 @@ export class MassNode extends Node {
     this.disposeMassNode = () => {
       mass.positionProperty.unlink(updatePosition);
       labelProperty.unlink(centerLabel);
-      labelProperty.dispose();
       dragListener.dispose();
       keyboardDragListener.dispose();
+      dragBoundsProperty.dispose();
+      block.dispose();
+      label.dispose();
+      labelProperty.dispose();
     };
   }
 

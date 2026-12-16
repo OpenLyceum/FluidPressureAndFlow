@@ -145,6 +145,13 @@ export class PipeNode extends Node {
 
     this.disposePipeNode = () => {
       shapeMultilink.dispose();
+      leftPipeBack.dispose();
+      fluid.dispose();
+      wall.dispose();
+      this.leftPipeFront.disposeSubtree();
+      this.rightPipe.disposeSubtree();
+      this.particleCanvas.dispose();
+      this.preParticleLayer.dispose();
     };
   }
 

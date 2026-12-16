@@ -382,7 +382,7 @@ export class UnderPressureScreenView extends ScreenView {
       model.sceneProperty,
       this,
       screenStrings,
-      a11y.controls.mysteryChooserStringProperty,
+      a11y.controls,
       CONTROL_PANEL_WIDTH,
     );
     this.addChild(mysteryControls.choicePanel);

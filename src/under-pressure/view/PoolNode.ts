@@ -92,6 +92,10 @@ export class PoolNode extends Node {
 
     this.disposePoolNode = () => {
       waterShapeProperty.unlink(updateWaterShape);
+      lining.dispose();
+      water.dispose();
+      cementLip.dispose();
+      wall.dispose();
       waterFillProperty.dispose();
     };
   }

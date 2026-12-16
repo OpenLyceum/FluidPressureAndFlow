@@ -66,6 +66,7 @@ export class ChamberMassDropZoneNode extends Node {
 
     this.disposeChamberMassDropZoneNode = () => {
       multilink.dispose();
+      outline.dispose();
     };
   }
 

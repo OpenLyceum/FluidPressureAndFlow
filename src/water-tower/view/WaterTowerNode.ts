@@ -274,11 +274,12 @@ export class WaterTowerNode extends Node {
     };
     waterTower.isHoleOpenProperty.link(syncGateOffset);
 
+    const gateDragBoundsProperty = new Property(new Bounds2(0, 0, 0, gateOpenY));
     const gateDragListener = new DragListener({
       positionProperty: gateOffsetProperty,
       transform: modelViewTransform,
       useParentOffset: true,
-      dragBoundsProperty: new Property(new Bounds2(0, 0, 0, gateOpenY)),
+      dragBoundsProperty: gateDragBoundsProperty,
       end: () => {
         // Snap to whichever end it is nearer, so it never rests half-way.
         gateOffsetProperty.value = restingGateOffset(waterTower.isHoleOpenProperty.value);
@@ -312,6 +313,19 @@ export class WaterTowerNode extends Node {
       tankKeyboardListener.dispose();
       gateDragListener.dispose();
       gateKeyboardListener.dispose();
+      tankDragBoundsProperty.dispose();
+      gateDragBoundsProperty.dispose();
+      gateOffsetProperty.dispose();
+      legs.dispose();
+      braces.dispose();
+      tankBody.dispose();
+      water.dispose();
+      tankWall.dispose();
+      lid.dispose();
+      rope.dispose();
+      sluiceGate.dispose();
+      wheel.dispose();
+      handle.dispose();
     };
   }
 

@@ -35,6 +35,12 @@ export type MysteryPoolLabelProperties = {
   readonly planetCStringProperty: TReadOnlyProperty<string>;
 };
 
+export type MysteryPoolAccessibleNames = {
+  readonly mysteryChooserStringProperty: TReadOnlyProperty<string>;
+  readonly mysteryFluidComboBoxStringProperty: TReadOnlyProperty<string>;
+  readonly mysteryPlanetComboBoxStringProperty: TReadOnlyProperty<string>;
+};
+
 export class MysteryPoolControlsNode {
   public readonly choicePanel: FluidPressureAndFlowPanel;
   public readonly fluidComboBox: ComboBox<number>;
@@ -47,7 +53,7 @@ export class MysteryPoolControlsNode {
     sceneProperty: EnumerationProperty<PoolScene>,
     listParent: import("scenerystack/scenery").Node,
     labels: MysteryPoolLabelProperties,
-    mysteryChooserAccessibleName: TReadOnlyProperty<string>,
+    accessibleNames: MysteryPoolAccessibleNames,
     panelWidth: number,
   ) {
     const textOptions = {
@@ -78,7 +84,7 @@ export class MysteryPoolControlsNode {
       { minWidth: panelWidth },
     );
     choicePanel.tagName = "div";
-    choicePanel.accessibleName = mysteryChooserAccessibleName;
+    choicePanel.accessibleName = accessibleNames.mysteryChooserStringProperty;
 
     const comboTextOptions = {
       font: LABEL_FONT,
@@ -97,6 +103,7 @@ export class MysteryPoolControlsNode {
       {
         ...FLUID_PRESSURE_AND_FLOW_COMBO_BOX_OPTIONS,
         highlightFill: FluidPressureAndFlowColors.controlSurfaceColorProperty,
+        accessibleName: accessibleNames.mysteryFluidComboBoxStringProperty,
       },
     );
 
@@ -111,6 +118,7 @@ export class MysteryPoolControlsNode {
       {
         ...FLUID_PRESSURE_AND_FLOW_COMBO_BOX_OPTIONS,
         highlightFill: FluidPressureAndFlowColors.controlSurfaceColorProperty,
+        accessibleName: accessibleNames.mysteryPlanetComboBoxStringProperty,
       },
     );
 
@@ -150,6 +158,7 @@ export class MysteryPoolControlsNode {
       planetComboVisibleProperty.unlink(updatePlanetComboVisible);
       fluidComboVisibleProperty.dispose();
       planetComboVisibleProperty.dispose();
+      choicePanel.disposeSubtree();
       fluidComboBox.dispose();
       planetComboBox.dispose();
     };

@@ -269,16 +269,20 @@ export class BarometerNode extends Node {
 
     this.disposeBarometerNode = () => {
       this.accessibleHelpText = null;
-      descriptionProperty.dispose();
       barometer.positionProperty.unlink(updatePosition);
       barometer.isActiveProperty.unlink(updateVisibility);
       pressureTextProperty.unlink(centerReadout);
       barometer.positionProperty.unlink(announceReading);
-      needleValueProperty.dispose();
       this.dragListener.dispose();
       keyboardDragListener.dispose();
+      dragBoundsProperty.dispose();
       readingUtterance.dispose();
+      tip.dispose();
       gauge.dispose();
+      readoutBackground.dispose();
+      readoutText.dispose();
+      needleValueProperty.dispose();
+      descriptionProperty.dispose();
     };
   }
 

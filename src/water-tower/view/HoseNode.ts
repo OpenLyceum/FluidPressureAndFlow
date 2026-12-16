@@ -213,15 +213,19 @@ export class HoseNode extends Node {
       hose.outletYProperty.unlink(syncHeight);
       hose.isEnabledProperty.unlink(updateVisibility);
       heightBoundsProperty.unlink(constrainHeight);
-      heightBoundsProperty.dispose();
       heightDragListener.dispose();
       heightKeyboardListener.dispose();
+      heightBoundsProperty.dispose();
+      heightPositionProperty.dispose();
       angleDragListener.dispose();
       anglePositionProperty.unlink(syncAngleFromPosition);
       hose.angleProperty.unlink(syncPositionFromAngle);
       angleKeyboardListener.dispose();
       anglePositionProperty.dispose();
       angleDragBoundsProperty.dispose();
+      pipe.dispose();
+      heightHandle.dispose();
+      spoutAndNozzle.disposeSubtree();
     };
   }
 

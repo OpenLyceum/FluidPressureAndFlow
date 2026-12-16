@@ -254,17 +254,22 @@ export class FluxMeterNode extends Node {
 
     this.disposeFluxMeterNode = () => {
       this.accessibleHelpText = null;
-      descriptionProperty.dispose();
-      readingsProperty.dispose();
       layoutMultilink.dispose();
       positionProperty.unlink(syncToModel);
       fluxMeter.xProperty.unlink(syncFromModel);
       fluxMeter.isVisibleProperty.unlink(updateVisibility);
+      dragListener.dispose();
+      keyboardDragListener.dispose();
+      dragBoundsProperty.dispose();
+      frontRing.dispose();
+      this.backRing.dispose();
+      panel.disposeSubtree();
+      descriptionProperty.dispose();
+      readingsProperty.dispose();
       flowRateTextProperty.dispose();
       areaTextProperty.dispose();
       fluxTextProperty.dispose();
-      dragListener.dispose();
-      keyboardDragListener.dispose();
+      positionProperty.dispose();
     };
   }
 

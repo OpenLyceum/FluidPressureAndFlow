@@ -146,9 +146,13 @@ export class PipeHandlesNode extends Node {
     syncMainHandleY();
 
     this.disposePipeHandlesNode = () => {
+      const ownedChildren = [...this.children];
       mainHandleMultilink.dispose();
       for (const dispose of disposers) {
         dispose();
+      }
+      for (const child of ownedChildren) {
+        child.disposeSubtree();
       }
     };
   }
@@ -260,6 +264,7 @@ function createMainDragListener(
     sectionMultilink.dispose();
     dragPositionProperty.unlink(syncToModel);
     dragListener.dispose();
+    dragPositionProperty.dispose();
   });
 }
 
@@ -437,5 +442,7 @@ function attachVerticalDrag(
     config.limit.unlink(limitListener);
     dragListener.dispose();
     keyboardDragListener.dispose();
+    dragPositionProperty.dispose();
+    dragBoundsProperty.dispose();
   });
 }

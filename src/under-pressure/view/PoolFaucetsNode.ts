@@ -158,9 +158,11 @@ export class PoolFaucetsNode extends Node {
     this.disposePoolFaucetsNode = () => {
       inputStreamMultilink.dispose();
       drainStreamMultilink.dispose();
-      fluidColorProperty.dispose();
+      inputStream.dispose();
+      drainStream.dispose();
       inputFaucet.dispose();
       drainFaucet.dispose();
+      fluidColorProperty.dispose();
     };
   }
 

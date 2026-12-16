@@ -122,7 +122,9 @@
         "barometer": "Barómetro",
         "ruler": "Regla",
         "mass": "Pesa",
-        "mysteryChooser": "Elección misteriosa"
+        "mysteryChooser": "Elección misteriosa",
+        "mysteryFluidComboBox": "Fluido misterioso",
+        "mysteryPlanetComboBox": "Planeta misterioso"
       }
     },
     "flow": {

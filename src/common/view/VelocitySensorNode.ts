@@ -259,7 +259,6 @@ export class VelocitySensorNode extends Node {
 
     this.disposeVelocitySensorNode = () => {
       this.accessibleHelpText = null;
-      descriptionProperty.dispose();
       sensor.positionProperty.unlink(updatePosition);
       sensor.positionProperty.unlink(announceReading);
       sensor.valueProperty.unlink(updateArrow);
@@ -267,7 +266,15 @@ export class VelocitySensorNode extends Node {
       speedTextProperty.unlink(centerReadout);
       this.dragListener.dispose();
       keyboardDragListener.dispose();
+      dragBoundsProperty.dispose();
       readingUtterance.dispose();
+      arrow.dispose();
+      tip.dispose();
+      body.dispose();
+      label.dispose();
+      readoutBackground.dispose();
+      readoutText.dispose();
+      descriptionProperty.dispose();
     };
   }
 

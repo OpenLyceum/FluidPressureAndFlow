@@ -179,8 +179,9 @@ export class FPAFRulerNode extends Node {
       }
       dragListener.dispose();
       keyboardDragListener.dispose();
+      dragBoundsProperty.dispose();
       closeButton?.dispose();
-      rulerLayer.dispose();
+      rulerLayer.disposeSubtree();
     };
   }
 
