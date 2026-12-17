@@ -57,6 +57,12 @@ A11y strings live under the `a11y` key of each locale JSON, read through `String
 
 ## Compliance carve-outs
 
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+
+## Design decisions
+
+Deliberate departures from fleet conventions, kept here to explain them. No Baton check reads this section; exemptions a check needs stay under Compliance carve-outs.
+
 - **Constants are partly nested.** `FluidPressureAndFlowConstants.ts` holds the
   cross-cutting SI values, but each pool's and the pipe's geometry lives as
   documented module constants in its own model file. Pool geometry is meaningless
