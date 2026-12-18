@@ -1,3 +1,4 @@
+import { Shape } from "scenerystack/kite";
 import { PIPE_HANDLES_NODE_SETTINGS } from "../../FluidPressureAndFlowConstants.js";
 /**
  * PipeHandlesNode.ts
@@ -294,6 +295,7 @@ function createMiddleHandle(
     children: [image],
     tagName: "div",
     focusable: true,
+    focusHighlight: Shape.bounds(image.bounds.dilated(5)),
     accessibleName: accessibleName,
   });
 
@@ -335,6 +337,7 @@ function createRimHandle(
     children: [image],
     tagName: "div",
     focusable: true,
+    focusHighlight: Shape.bounds(image.bounds.dilated(5)),
     accessibleName: accessibleName,
   });
 

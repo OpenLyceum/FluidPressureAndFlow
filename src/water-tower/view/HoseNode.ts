@@ -1,3 +1,4 @@
+import { Shape } from "scenerystack/kite";
 import { HOSE_NODE_SETTINGS } from "../../FluidPressureAndFlowConstants.js";
 /**
  * HoseNode.ts
@@ -71,6 +72,7 @@ export class HoseNode extends Node {
       focusable: true,
       accessibleName: heightAccessibleName,
     });
+    heightHandle.focusHighlight = Shape.bounds(heightHandle.localBounds.dilated(5 / HANDLE_SCALE));
     heightHandle.touchArea = heightHandle.localBounds.dilatedXY(
       HOSE_NODE_SETTINGS.HEIGHT_HANDLE_X_DILATION,
       HOSE_NODE_SETTINGS.HEIGHT_HANDLE_Y_DILATION,
@@ -88,6 +90,7 @@ export class HoseNode extends Node {
       focusable: true,
       accessibleName: angleAccessibleName,
     });
+    spoutHandle.focusHighlight = Shape.bounds(spoutHandle.localBounds.dilated(5));
     spoutHandle.touchArea = spoutHandle.localBounds.dilated(SPOUT_HANDLE_HIT_PADDING);
     spoutHandle.bottom = nozzle.bottom;
     spoutHandle.left = nozzle.right - HOSE_NODE_SETTINGS.CONSTRUCTOR_LEFT_OFFSET;
