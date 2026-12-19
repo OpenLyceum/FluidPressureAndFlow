@@ -23,7 +23,7 @@ export class InstrumentDescriptionProperty extends PatternStringProperty<
   ) {
     const strings = StringManager.getInstance();
     const a11y = strings.getCommonA11yStrings();
-    const unitLabels = strings.getUnitLabelGroups();
+    const unitLabels = strings.getUnitLabelStrings();
     const common = strings.getCommonStrings();
     const formattedReadingProperty = new DerivedProperty(
       [readingProperty, common.unknownValueStringProperty, a11y.noReadingStringProperty],

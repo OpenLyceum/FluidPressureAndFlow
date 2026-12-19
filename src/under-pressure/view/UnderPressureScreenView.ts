@@ -104,7 +104,7 @@ export class UnderPressureScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getUnderPressureStrings();
     const a11y = strings.getUnderPressureA11yStrings();
-    const unitLabelGroups = strings.getUnitLabelGroups();
+    const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
       new Vector2(MODEL_CENTER_X, 0),

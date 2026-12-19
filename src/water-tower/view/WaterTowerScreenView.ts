@@ -91,7 +91,7 @@ export class WaterTowerScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getWaterTowerStrings();
     const a11y = strings.getWaterTowerA11yStrings();
-    const unitLabelGroups = strings.getUnitLabelGroups();
+    const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
       new Vector2(MODEL_LEFT_X, 0),

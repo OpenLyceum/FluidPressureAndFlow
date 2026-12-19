@@ -19,7 +19,7 @@ export class FlowScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: FlowModel) {
     const strings = StringManager.getInstance();
     const a11y = strings.getFlowA11yStrings();
-    const unitLabelGroups = strings.getUnitLabelGroups();
+    const unitLabelGroups = strings.getUnitLabelStrings();
 
     const sensors = [...model.barometers, ...model.velocitySensors];
 
