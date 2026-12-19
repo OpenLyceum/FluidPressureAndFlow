@@ -115,7 +115,7 @@ export class StringManager {
    * The three groups of unit abbreviations, in the shape
    * {@link UnitSystem.labels} expects.
    */
-  public getUnitLabelGroups() {
+  public getUnitLabelStrings() {
     return stringProperties.common.unitLabels;
   }
 
@@ -137,6 +137,11 @@ export class StringManager {
   /** Accessibility strings for the Water Tower screen. */
   public getWaterTowerA11yStrings() {
     return stringProperties.a11y.waterTower;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /**
