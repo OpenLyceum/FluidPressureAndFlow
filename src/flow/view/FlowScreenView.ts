@@ -82,7 +82,7 @@ export class FlowScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getFlowStrings();
     const a11y = strings.getFlowA11yStrings();
-    const unitLabelGroups = strings.getUnitLabelGroups();
+    const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
       Vector2.ZERO,
