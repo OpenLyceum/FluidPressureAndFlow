@@ -65,8 +65,7 @@ Then open the URL Vite prints (by default <http://localhost:5173>).
 
 ## License
 
-MIT. See the [organization
-defaults](https://github.com/OpenLyceum/.github/blob/main/LICENSE).
+GNU Affero General Public License v3.0 or later — see [OpenLyceum org license](https://github.com/OpenLyceum/.github/blob/main/LICENSE).
 
 ## Contributing
 
