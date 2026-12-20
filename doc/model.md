@@ -1,7 +1,16 @@
 # Model — Fluid Pressure and Flow
 
 The physics behind each screen, the values it uses, and — at the end — an honest
-list of the places where the model is not the physics.
+list of the places where the model is not the physics. Companion developer notes are in
+[implementation-notes.md](./implementation-notes.md).
+
+## Overview
+
+Fluid Pressure and Flow explores incompressible fluid statics and steady inviscid/laminar pipe and
+efflux flow across three screens — **Under Pressure** (hydrostatic `p = p₀ + ρgh` in square,
+trapezoid, hydraulic-chamber and mystery vessels), **Flow** (continuity `Q = A v` and Bernoulli's
+relation in a spline-shaped circular duct with optional Hagen–Poiseuille friction) and **Water
+Tower** (Torricelli efflux `v = √(2gh)`, ballistic jet and optional hose).
 
 All model code works in **SI units**: pascals, metres, seconds, kilograms,
 kg/m³, m/s. Conversion to the student's chosen unit system happens once, at the

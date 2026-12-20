@@ -3,7 +3,7 @@
 Architecture and the decisions behind it. The physics is in
 [`model.md`](model.md); this is about how the code is arranged and why.
 
-## The shape of the codebase
+## Architecture
 
 ```
 src/
@@ -27,7 +27,9 @@ Cross-cutting SI values and view/layout settings live in
 `FluidPressureAndFlowConstants.ts`, while per-pool and pipe geometry stay
 documented as module constants in their own model files.
 
-## What is shared, and why
+## Key design decisions
+
+### What is shared, and why
 
 `common/model/FluidPressureAndFlowModel.ts` is an abstract base carrying the
 state all three screens have: gravity, fluid density, unit system, the atmosphere
@@ -186,13 +188,7 @@ not unlinked and those classes do not dispose them. Nodes created and removed at
 what they attach; `tests/memory-leak.test.ts` covers the three screen models plus
 `InstrumentDescriptionProperty`, `SkyGroundNode`, and `UnitSlider` via `describeDisposalLeaks`.
 
-## Tooling and runtime
-
-Node >= 26 is required (`engines.node` and `devEngines.runtime` in `package.json`).
-TypeScript utility scripts under `scripts/` (`generate-icons.ts`, `test-fuzz.ts`)
-run directly with `node` using native type stripping rather than `tsx`.
-
-## Tests
+## Testing
 
 `tests/` mirrors `src/`. The suites worth knowing about:
 
