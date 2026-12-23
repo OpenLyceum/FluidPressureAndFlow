@@ -6,8 +6,30 @@ import {
   type TReadOnlyProperty,
 } from "scenerystack/axon";
 import type { Vector2 } from "scenerystack/dot";
+import { type Node, PEER_DESCRIPTION_SIBLING, PEER_PRIMARY_SIBLING } from "scenerystack/scenery";
 import { StringManager } from "../../i18n/StringManager.js";
 import { formatValue, type UnitSystem } from "../model/units.js";
+
+/**
+ * Gives a Node a description that may change while the Node is being moved, and
+ * has screen readers read it when the Node takes focus.
+ *
+ * `accessibleHelpText` must not be used for this: every change to it rebuilds the
+ * Node's DOM element, and the blur that follows cancels a KeyboardDragListener
+ * after its first step. `descriptionContent` updates the text in place.
+ */
+export function addLiveDescription(node: Node, descriptionProperty: TReadOnlyProperty<string>): void {
+  node.mutate({
+    descriptionTagName: "p",
+    descriptionContent: descriptionProperty,
+    appendDescription: true,
+  });
+  node.addAriaDescribedbyAssociation({
+    otherNode: node,
+    thisElementName: PEER_PRIMARY_SIBLING,
+    otherElementName: PEER_DESCRIPTION_SIBLING,
+  });
+}
 
 /** Live measurements and SI probe coordinates, converted to the selected display units. */
 export class InstrumentDescriptionProperty extends PatternStringProperty<

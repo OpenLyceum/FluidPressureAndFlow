@@ -20,19 +20,17 @@ import {
   KeyboardDragListener,
   Node,
   Path,
-  PEER_DESCRIPTION_SIBLING,
-  PEER_PRIMARY_SIBLING,
   type PressListenerEvent,
   Rectangle,
   Text,
 } from "scenerystack/scenery";
-import { ArrowNode } from "scenerystack/scenery-phet";
+import { AccessibleDraggableOptions, ArrowNode } from "scenerystack/scenery-phet";
 import { Utterance } from "scenerystack/utterance-queue";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import type { UnitSystem } from "../model/units.js";
 import type { VelocitySensor } from "../model/VelocitySensor.js";
-import { InstrumentDescriptionProperty } from "./InstrumentDescriptionProperty.js";
+import { addLiveDescription, InstrumentDescriptionProperty } from "./InstrumentDescriptionProperty.js";
 
 /**
  * Size of the readout body, view pixels. Exported because the stowed tray icon in
@@ -88,18 +86,12 @@ export class VelocitySensorNode extends Node {
       options.unitSystemProperty,
     );
     super({
-      accessibleHelpText: descriptionProperty,
+      ...AccessibleDraggableOptions,
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       accessibleName: options.accessibleName,
     });
 
-    this.addAriaDescribedbyAssociation({
-      otherNode: this,
-      thisElementName: PEER_PRIMARY_SIBLING,
-      otherElementName: PEER_DESCRIPTION_SIBLING,
-    });
+    addLiveDescription(this, descriptionProperty);
 
     const body = new Rectangle(
       0,
@@ -258,7 +250,7 @@ export class VelocitySensorNode extends Node {
     sensor.isActiveProperty.link(updateVisibility);
 
     this.disposeVelocitySensorNode = () => {
-      this.accessibleHelpText = null;
+      this.descriptionContent = null;
       sensor.positionProperty.unlink(updatePosition);
       sensor.positionProperty.unlink(announceReading);
       sensor.valueProperty.unlink(updateArrow);

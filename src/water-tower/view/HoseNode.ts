@@ -13,6 +13,7 @@ import { DerivedProperty, Multilink, Property, type TReadOnlyProperty } from "sc
 import { Bounds2, Vector2, Vector2Property } from "scenerystack/dot";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { DragListener, Image, KeyboardDragListener, Node, Path } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
 import { handleImage, nozzleImage, spoutHandleImage } from "../../common/view/images.js";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
@@ -68,8 +69,7 @@ export class HoseNode extends Node {
       rotation: Math.PI,
       scale: HANDLE_SCALE,
       cursor: "ns-resize",
-      tagName: "div",
-      focusable: true,
+      ...AccessibleDraggableOptions,
       accessibleName: heightAccessibleName,
     });
     heightHandle.focusHighlight = Shape.bounds(heightHandle.localBounds.dilated(5 / HANDLE_SCALE));
@@ -86,8 +86,7 @@ export class HoseNode extends Node {
     const spoutHandle = new Node({
       children: [new Image(spoutHandleImage, { scale: SPOUT_HANDLE_SCALE })],
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
+      ...AccessibleDraggableOptions,
       accessibleName: angleAccessibleName,
     });
     spoutHandle.focusHighlight = Shape.bounds(spoutHandle.localBounds.dilated(5));

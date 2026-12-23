@@ -23,19 +23,17 @@ import {
   KeyboardDragListener,
   Node,
   Path,
-  PEER_DESCRIPTION_SIBLING,
-  PEER_PRIMARY_SIBLING,
   type PressListenerEvent,
   Rectangle,
   Text,
 } from "scenerystack/scenery";
-import { GaugeNode } from "scenerystack/scenery-phet";
+import { AccessibleDraggableOptions, GaugeNode } from "scenerystack/scenery-phet";
 import { Utterance } from "scenerystack/utterance-queue";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { PRESSURE_RANGE, SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import type { Barometer } from "../model/Barometer.js";
 import type { UnitSystem } from "../model/units.js";
-import { InstrumentDescriptionProperty } from "./InstrumentDescriptionProperty.js";
+import { addLiveDescription, InstrumentDescriptionProperty } from "./InstrumentDescriptionProperty.js";
 
 /**
  * Radius of the dial face, view pixels. Exported because the stowed tray icon in
@@ -107,18 +105,12 @@ export class BarometerNode extends Node {
       options.unitSystemProperty,
     );
     super({
-      accessibleHelpText: descriptionProperty,
+      ...AccessibleDraggableOptions,
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       accessibleName: options.accessibleName,
     });
 
-    this.addAriaDescribedbyAssociation({
-      otherNode: this,
-      thisElementName: PEER_PRIMARY_SIBLING,
-      otherElementName: PEER_DESCRIPTION_SIBLING,
-    });
+    addLiveDescription(this, descriptionProperty);
 
     // The needle stays pegged rather than wrapping when the reading leaves the
     // dial's range; a null reading parks it at the low end and the digits show a
@@ -268,7 +260,7 @@ export class BarometerNode extends Node {
     barometer.isActiveProperty.link(updateVisibility);
 
     this.disposeBarometerNode = () => {
-      this.accessibleHelpText = null;
+      this.descriptionContent = null;
       barometer.positionProperty.unlink(updatePosition);
       barometer.isActiveProperty.unlink(updateVisibility);
       pressureTextProperty.unlink(centerReadout);

@@ -11,13 +11,14 @@ import { WATER_TOWER_SCREEN_VIEW_SETTINGS } from "../../FluidPressureAndFlowCons
  * constant. What is shared is the convention: metres, +y up, ground at y = 0.
  */
 
-import { BooleanProperty, DerivedProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, PatternStringProperty, Property } from "scenerystack/axon";
 import { Bounds2, Range, Vector2 } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Node, Text, VBox } from "scenerystack/scenery";
 import { FaucetNode, MeasuringTapeNode, ResetAllButton, TimeControlNode, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import type { AccordionBox } from "scenerystack/sun";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/FluidPressureAndFlowButtonOptions.js";
 import { FluidPressureAndFlowPanel } from "../../common/FluidPressureAndFlowPanel.js";
 import type { Barometer } from "../../common/model/Barometer.js";
@@ -72,13 +73,26 @@ const RULER_HOME_POSITION = new Vector2(
   WATER_TOWER_SCREEN_VIEW_SETTINGS.RULER_HOME_POSITION_Y,
 );
 
+/** Where the two ends of the measuring tape sit when first shown, model coordinates. */
+const TAPE_BASE_HOME_POSITION = new Vector2(
+  WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_X,
+  WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_Y,
+);
+const TAPE_TIP_HOME_POSITION = new Vector2(
+  WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_X_SEGMENT_2,
+  WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_Y,
+);
+
 export type WaterTowerScreenViewOptions = ScreenViewOptions;
 
 export class WaterTowerScreenView extends ScreenView {
   private readonly isRulerVisibleProperty = new BooleanProperty(false);
   private readonly isMeasuringTapeVisibleProperty = new BooleanProperty(false);
   private readonly rulerPositionProperty = new Property(RULER_HOME_POSITION);
+  private readonly tapeBasePositionProperty = new Property(TAPE_BASE_HOME_POSITION);
+  private readonly tapeTipPositionProperty = new Property(TAPE_TIP_HOME_POSITION);
   private readonly dropsCanvas: WaterDropsCanvasNode;
+  private readonly fluidDensityBox: AccordionBox;
 
   public constructor(model: WaterTowerModel, providedOptions?: WaterTowerScreenViewOptions) {
     const options = optionize<WaterTowerScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
@@ -91,6 +105,7 @@ export class WaterTowerScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getWaterTowerStrings();
     const a11y = strings.getWaterTowerA11yStrings();
+    const commonA11y = strings.getCommonA11yStrings();
     const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
@@ -125,7 +140,7 @@ export class WaterTowerScreenView extends ScreenView {
       model.hose,
       model.waterTower,
       modelViewTransform,
-      a11y.controls.tankHandleStringProperty,
+      a11y.controls.hoseHeightHandleStringProperty,
       a11y.controls.hoseAngleHandleStringProperty,
     );
     this.addChild(hoseNode);
@@ -137,8 +152,8 @@ export class WaterTowerScreenView extends ScreenView {
     this.addChild(this.dropsCanvas);
 
     // ── Faucet above the tank ─────────────────────────────────────────────────
-    // The faucet goes dead once the tank is full, so the handle cannot be left
-    // open against a tap that visibly does nothing.
+    // The faucet goes dead once the tank is full. The model shuts it off at the same
+    // moment, so the handle cannot be left open against a tap that does nothing.
     const isFaucetEnabledProperty = new DerivedProperty([model.waterTower.isFullProperty], (isFull) => !isFull);
     const faucet = new FaucetNode(1, model.faucetFlowRateProperty, isFaucetEnabledProperty, {
       horizontalPipeLength: 400,
@@ -148,7 +163,7 @@ export class WaterTowerScreenView extends ScreenView {
       // above the tank's highest reach, so the body has to hang in what is left.
       scale: WATER_TOWER_SCREEN_VIEW_SETTINGS.FAUCET_SCALE,
       closeOnRelease: false,
-      accessibleName: a11y.controls.faucetModeControlStringProperty,
+      accessibleName: a11y.controls.faucetFlowRateStringProperty,
     });
     faucet.right =
       modelViewTransform.modelToViewX(FAUCET_POSITION.x) + WATER_TOWER_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_RIGHT_OFFSET;
@@ -194,7 +209,7 @@ export class WaterTowerScreenView extends ScreenView {
     ]);
     this.addChild(toolbox);
 
-    for (const barometer of model.barometers) {
+    for (const [index, barometer] of model.barometers.entries()) {
       const readoutProperty = new DerivedProperty(
         [
           barometer.valueProperty,
@@ -213,14 +228,17 @@ export class WaterTowerScreenView extends ScreenView {
         homePosition: keyboardGrabPosition,
         toolboxBounds: () => toolbox.bounds,
         dragBounds: toolDragBounds,
-        accessibleName: a11y.controls.barometerStringProperty,
+        accessibleName: new PatternStringProperty(commonA11y.numberedInstrumentPatternStringProperty, {
+          name: a11y.controls.barometerStringProperty,
+          index: index + 1,
+        }),
         unitSystemProperty: model.unitSystemProperty,
       });
       barometerNodes.set(barometer, node);
       sensorLayer.addChild(node);
     }
 
-    for (const sensor of model.velocitySensors) {
+    for (const [index, sensor] of model.velocitySensors.entries()) {
       const readoutProperty = new DerivedProperty(
         [
           sensor.valueProperty,
@@ -239,7 +257,10 @@ export class WaterTowerScreenView extends ScreenView {
         homePosition: keyboardGrabPosition,
         toolboxBounds: () => toolbox.bounds,
         dragBounds: toolDragBounds,
-        accessibleName: a11y.controls.speedometerStringProperty,
+        accessibleName: new PatternStringProperty(commonA11y.numberedInstrumentPatternStringProperty, {
+          name: a11y.controls.speedometerStringProperty,
+          index: index + 1,
+        }),
         unitSystemProperty: model.unitSystemProperty,
       });
       speedometerNodes.set(sensor, node);
@@ -271,18 +292,8 @@ export class WaterTowerScreenView extends ScreenView {
     const measuringTape = new MeasuringTapeNode(measuringTapeUnitsProperty, {
       visibleProperty: this.isMeasuringTapeVisibleProperty,
       modelViewTransform: modelViewTransform,
-      basePositionProperty: new Property(
-        new Vector2(
-          WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_X,
-          WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_Y,
-        ),
-      ),
-      tipPositionProperty: new Property(
-        new Vector2(
-          WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_X_SEGMENT_2,
-          WATER_TOWER_SCREEN_VIEW_SETTINGS.MEASURING_TAPE_Y,
-        ),
-      ),
+      basePositionProperty: this.tapeBasePositionProperty,
+      tipPositionProperty: this.tapeTipPositionProperty,
       textColor: FluidPressureAndFlowColors.textColorProperty,
       dragBounds: toolDragBounds,
     });
@@ -360,6 +371,7 @@ export class WaterTowerScreenView extends ScreenView {
       a11y.controls.fluidDensitySliderStringProperty,
     );
     this.addChild(fluidDensityBox);
+    this.fluidDensityBox = fluidDensityBox;
 
     const timeControl = new TimeControlNode(model.isPlayingProperty, {
       timeSpeedProperty: model.timeSpeedProperty,
@@ -423,6 +435,9 @@ export class WaterTowerScreenView extends ScreenView {
     this.isRulerVisibleProperty.reset();
     this.isMeasuringTapeVisibleProperty.reset();
     this.rulerPositionProperty.reset();
+    this.tapeBasePositionProperty.reset();
+    this.tapeTipPositionProperty.reset();
+    this.fluidDensityBox.expandedProperty.reset();
   }
 
   /** The drops live on a canvas, which has to be told to repaint each frame. */

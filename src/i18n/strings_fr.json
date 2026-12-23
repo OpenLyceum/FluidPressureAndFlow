@@ -119,7 +119,10 @@
         "drainFaucet": "Robinet de vidange",
         "barometer": "Baromètre",
         "ruler": "Règle",
-        "mass": "Masse",
+        "massPattern": "Masse {{index}}, {{mass}} kilogrammes",
+        "massHelpText": "Portez la masse au-dessus de l'ouverture étroite et lâchez-la pour appuyer sur l'eau.",
+        "massSettledPattern": "Masses stabilisées. Surface de la colonne étroite à y {{narrow}}, surface de la colonne large à y {{wide}} {{units}}.",
+        "massOnGroundPattern": "Masse au sol. Surface de la colonne étroite à y {{narrow}}, surface de la colonne large à y {{wide}} {{units}}.",
         "mysteryChooser": "Choix mystère",
         "mysteryFluidComboBox": "Fluide mystère",
         "mysteryPlanetComboBox": "Planète mystère"
@@ -143,7 +146,9 @@
         "barometer": "Baromètre",
         "speedometer": "Indicateur de vitesse",
         "ruler": "Règle",
-        "pipeHandle": "Poignée de la conduite",
+        "pipeHandleTopPattern": "Poignée supérieure de la conduite, {{index}} sur {{total}}",
+        "pipeHandleBottomPattern": "Poignée inférieure de la conduite, {{index}} sur {{total}}",
+        "pipeHandleDescriptionPattern": "Paroi de la conduite à y {{y}} {{units}}. La conduite mesure {{height}} {{units}} de haut ici.",
         "gridInjector": "Injecter une grille de points",
         "fluxMeter": "Débitmètre"
       }
@@ -157,6 +162,7 @@
       "currentDetails": "Le réservoir est rempli à {{fill}} pour cent et l'orifice de sa base est {{hole}}.",
       "controls": {
         "faucetModeControl": "Mode du robinet",
+        "faucetFlowRate": "Débit du robinet",
         "fillButton": "Remplir le réservoir",
         "hoseCheckbox": "Tuyau",
         "rulerCheckbox": "Règle",
@@ -172,10 +178,12 @@
         "sluiceClosed": "Vanne fermée",
         "sluiceOpen": "Vanne ouverte",
         "tankHandle": "Hauteur du réservoir",
+        "hoseHeightHandle": "Hauteur du tuyau",
         "hoseAngleHandle": "Angle du tuyau"
       }
     },
     "common": {
+      "numberedInstrumentPattern": "{{name}} {{index}}",
       "instrumentDescriptionPattern": "{{reading}}. Sonde à x {{x}}, y {{y}} {{units}}. Le sol est à y zéro.",
       "meterDescriptionPattern": "{{reading}}. Débitmètre à x {{x}} {{units}}.",
       "fluxReadingsPattern": "{{flowRate}}. {{area}}. {{flux}}",

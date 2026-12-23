@@ -24,8 +24,9 @@ of the architectural choices here are direct answers to that review — see
 section lists ten places where the model deliberately is not the physics. Most
 are inherited from PhET and most look like bugs until you read why they are
 there. Two in particular have tests pinning the current behaviour so that
-changing them is deliberate: the chamber pool's 5:1 width coupling, and the fact
-that the Flow screen's friction checkbox does not affect pressure or flux.
+changing them is deliberate: the chamber pool's 5:1 width coupling, and the Flow
+screen's friction model, which lowers both the flow and the downstream pressure
+and must never carry more than the frictionless flow.
 
 ## Key files
 
@@ -57,7 +58,7 @@ A11y strings live under the `a11y` key of each locale JSON, read through `String
 
 ## Compliance carve-outs
 
-None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+- `.github/workflows/ci.yml`: passes `run-browser-tests: true`, so CI runs the Chromium specs in `tests/browser/`.
 
 ## Design decisions
 
@@ -82,6 +83,7 @@ the sim is teaching something false. Don't relax them to make a change pass.
 ```bash
 npm run lint && npm run check && npm run build && npm test
 npm run test:fuzz:quick
+npm run test:browser   # also runs in CI
 ```
 
 Fleet gate, from the workspace root:
@@ -118,6 +120,9 @@ from the HTML5 repo, which is reachable with `gh api`.
   are `DerivedProperty`s. Don't build shapes in a hot path.
 - **Flow tracers store a fraction, not a `y`.** Changing that would let them
   pass through the pipe wall as it closes.
+- **Live descriptions go through `addLiveDescription`**, never `accessibleHelpText`
+  or a changing `accessibleName`: those rebuild the focused DOM element, which
+  cancels a held arrow key after one step.
 - **Canvas for particles.** Both dynamic screens draw their particles on a
   `CanvasNode` and call `invalidatePaint()` from the ScreenView's `step`.
 
@@ -125,13 +130,13 @@ from the HTML5 repo, which is reachable with `gh api`.
 
 The upstream issue list is the backlog. Highest-value items, in order:
 
-1. **[#314](https://github.com/phetsims/fluid-pressure-and-flow/issues/314)** —
-   friction should produce a pressure drop (Hagen–Poiseuille), not just a
-   velocity profile. The most substantive physics complaint against the original.
-2. **[#199](https://github.com/phetsims/fluid-pressure-and-flow/issues/199)** —
+1. **[#199](https://github.com/phetsims/fluid-pressure-and-flow/issues/199)** —
    negative Bernoulli pressure; currently clamped at 0.
-3. **[#322](https://github.com/phetsims/fluid-pressure-and-flow/issues/322)** —
-   the barometer reads air pressure inside the hose.
-4. **[#327](https://github.com/phetsims/fluid-pressure-and-flow/issues/327)** —
+2. **[#327](https://github.com/phetsims/fluid-pressure-and-flow/issues/327)** —
    water/sky contrast for colour-blind viewers. All colours are already in
    `FluidPressureAndFlowColors.ts`, so this is a one-file change.
+
+Already done here, though still open upstream: friction pressure loss
+([#314](https://github.com/phetsims/fluid-pressure-and-flow/issues/314)) and
+pressure inside the hose
+([#322](https://github.com/phetsims/fluid-pressure-and-flow/issues/322)).

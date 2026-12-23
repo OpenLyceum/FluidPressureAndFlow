@@ -119,7 +119,10 @@
         "drainFaucet": "Drain Faucet",
         "barometer": "Barometer",
         "ruler": "Ruler",
-        "mass": "Weight",
+        "massPattern": "Weight {{index}}, {{mass}} kilograms",
+        "massHelpText": "Carry the weight over the narrow opening and let go to press down on the water.",
+        "massSettledPattern": "Weights settled. Narrow column surface at y {{narrow}}, wide column surface at y {{wide}} {{units}}.",
+        "massOnGroundPattern": "Weight on the ground. Narrow column surface at y {{narrow}}, wide column surface at y {{wide}} {{units}}.",
         "mysteryChooser": "Mystery Choice",
         "mysteryFluidComboBox": "Mystery Fluid",
         "mysteryPlanetComboBox": "Mystery Planet"
@@ -143,7 +146,9 @@
         "barometer": "Barometer",
         "speedometer": "Speedometer",
         "ruler": "Ruler",
-        "pipeHandle": "Pipe Handle",
+        "pipeHandleTopPattern": "Top Pipe Handle {{index}} of {{total}}",
+        "pipeHandleBottomPattern": "Bottom Pipe Handle {{index}} of {{total}}",
+        "pipeHandleDescriptionPattern": "Pipe wall at y {{y}} {{units}}. Pipe is {{height}} {{units}} tall here.",
         "gridInjector": "Inject Grid of Dots",
         "fluxMeter": "Flux Meter"
       }
@@ -157,6 +162,7 @@
       "currentDetails": "The tank is {{fill}} percent full and the hole at its base is {{hole}}.",
       "controls": {
         "faucetModeControl": "Faucet Mode",
+        "faucetFlowRate": "Faucet Flow Rate",
         "fillButton": "Fill Tank",
         "hoseCheckbox": "Hose",
         "rulerCheckbox": "Ruler",
@@ -172,10 +178,12 @@
         "sluiceClosed": "Sluice Closed",
         "sluiceOpen": "Sluice Open",
         "tankHandle": "Tank Height",
+        "hoseHeightHandle": "Hose Height",
         "hoseAngleHandle": "Hose Angle"
       }
     },
     "common": {
+      "numberedInstrumentPattern": "{{name}} {{index}}",
       "instrumentDescriptionPattern": "{{reading}}. Probe at x {{x}}, y {{y}} {{units}}. Ground is y zero.",
       "meterDescriptionPattern": "{{reading}}. Meter at x {{x}} {{units}}.",
       "fluxReadingsPattern": "{{flowRate}}. {{area}}. {{flux}}",

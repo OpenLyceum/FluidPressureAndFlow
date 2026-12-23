@@ -16,13 +16,14 @@ import { UNDER_PRESSURE_SCREEN_VIEW_SETTINGS } from "../../FluidPressureAndFlowC
  * somewhere to go — the air-pressure-falls-with-altitude goal needs that room.
  */
 
-import { BooleanProperty, DerivedProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, PatternStringProperty, Property } from "scenerystack/axon";
 import { Bounds2, Vector2 } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Node } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import type { AccordionBox } from "scenerystack/sun";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/FluidPressureAndFlowButtonOptions.js";
 import type { Barometer } from "../../common/model/Barometer.js";
 import { formatValue } from "../../common/model/units.js";
@@ -51,6 +52,7 @@ import { MysteryPoolControlsNode } from "./MysteryPoolControlsNode.js";
 import { PoolFaucetsNode } from "./PoolFaucetsNode.js";
 import { PoolGridNode } from "./PoolGridNode.js";
 import { PoolNode } from "./PoolNode.js";
+import { PressAnnouncer } from "./PressAnnouncer.js";
 import { SceneRadioButtonGroup } from "./SceneRadioButtonGroup.js";
 import { UnderPressureControlPanel } from "./UnderPressureControlPanel.js";
 import { UnderPressureScreenSummaryContent } from "./UnderPressureScreenSummaryContent.js";
@@ -92,6 +94,8 @@ export class UnderPressureScreenView extends ScreenView {
   private readonly isRulerVisibleProperty = new BooleanProperty(false);
   private readonly isGridVisibleProperty = new BooleanProperty(false);
   private readonly rulerPositionProperty = new Property(RULER_HOME_POSITION);
+  private readonly accordionBoxes: readonly AccordionBox[];
+  private readonly pressAnnouncer: PressAnnouncer;
 
   public constructor(model: UnderPressureModel, providedOptions?: UnderPressureScreenViewOptions) {
     const options = optionize<UnderPressureScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
@@ -104,6 +108,7 @@ export class UnderPressureScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getUnderPressureStrings();
     const a11y = strings.getUnderPressureA11yStrings();
+    const commonA11y = strings.getCommonA11yStrings();
     const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
@@ -188,7 +193,7 @@ export class UnderPressureScreenView extends ScreenView {
 
       if (pool.faucets) {
         container.addChild(
-          new PoolFaucetsNode(pool.faucets, model.fluidDensityProperty, modelViewTransform, {
+          new PoolFaucetsNode(pool.faucets, model.fluidDensityProperty, pool.override, modelViewTransform, {
             inputFaucetX: pool.faucets.getInputFaucetX(),
             drainFaucetX: pool.faucets.getDrainFaucetX(),
             inputAccessibleName: a11y.controls.inputFaucetStringProperty,
@@ -210,21 +215,23 @@ export class UnderPressureScreenView extends ScreenView {
       MAX_TOOL_ALTITUDE,
     );
     massLayer.addChild(new ChamberMassDropZoneNode(model.chamberPool, modelViewTransform));
-    for (const mass of model.chamberPool.masses) {
-      massLayer.addChild(
-        new MassNode(
-          mass,
-          modelViewTransform,
-          screenStrings.massLabelPatternStringProperty,
-          a11y.controls.massStringProperty,
-          massDragBounds,
-          () => {
-            model.chamberPool.releaseMass(mass);
-            model.updateSensorValues();
-          },
-        ),
+    for (const [index, mass] of model.chamberPool.masses.entries()) {
+      const massNode: MassNode = new MassNode(
+        mass,
+        modelViewTransform,
+        screenStrings.massLabelPatternStringProperty,
+        new PatternStringProperty(a11y.controls.massPatternStringProperty, { index: index + 1, mass: mass.mass }),
+        a11y.controls.massHelpTextStringProperty,
+        massDragBounds,
+        () => {
+          model.chamberPool.releaseMass(mass);
+          model.updateSensorValues();
+          this.pressAnnouncer.massReleased(mass, massNode);
+        },
       );
+      massLayer.addChild(massNode);
     }
+    this.pressAnnouncer = new PressAnnouncer(model, a11y.controls, unitLabelGroups);
     this.addChild(massLayer);
 
     // Show the pool for the selected scene, and open the ground only where that
@@ -279,7 +286,7 @@ export class UnderPressureScreenView extends ScreenView {
     ]);
     this.addChild(toolbox);
 
-    for (const barometer of model.barometers) {
+    for (const [index, barometer] of model.barometers.entries()) {
       const readoutProperty = new DerivedProperty(
         [
           barometer.valueProperty,
@@ -303,7 +310,10 @@ export class UnderPressureScreenView extends ScreenView {
           homePosition: keyboardGrabPosition,
           toolboxBounds: () => toolbox.bounds,
           dragBounds: toolDragBounds,
-          accessibleName: a11y.controls.barometerStringProperty,
+          accessibleName: new PatternStringProperty(commonA11y.numberedInstrumentPatternStringProperty, {
+            name: a11y.controls.barometerStringProperty,
+            index: index + 1,
+          }),
           unitSystemProperty: model.unitSystemProperty,
         },
       );
@@ -376,6 +386,7 @@ export class UnderPressureScreenView extends ScreenView {
 
     this.addChild(gravityBox);
     this.addChild(fluidDensityBox);
+    this.accordionBoxes = [gravityBox, fluidDensityBox];
 
     const mysteryControls = new MysteryPoolControlsNode(
       model.mysteryPool,
@@ -465,5 +476,13 @@ export class UnderPressureScreenView extends ScreenView {
     this.isRulerVisibleProperty.reset();
     this.isGridVisibleProperty.reset();
     this.rulerPositionProperty.reset();
+    this.pressAnnouncer.reset();
+    for (const box of this.accordionBoxes) {
+      box.expandedProperty.reset();
+    }
+  }
+
+  public override step(dt: number): void {
+    this.pressAnnouncer.step(dt);
   }
 }

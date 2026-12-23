@@ -8,10 +8,20 @@ import { PIPE_HANDLES_NODE_SETTINGS } from "../../FluidPressureAndFlowConstants.
  * and down — matching the PhET HTML5 interaction and artwork.
  */
 
-import { Multilink, Property, type TReadOnlyProperty } from "scenerystack/axon";
+import {
+  DerivedProperty,
+  type EnumerationProperty,
+  Multilink,
+  PatternStringProperty,
+  Property,
+  type TReadOnlyProperty,
+} from "scenerystack/axon";
 import { Bounds2, Vector2 } from "scenerystack/dot";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { DragListener, Image, KeyboardDragListener, Node } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
+import { formatValue, type UnitLabelGroups, type UnitSystem } from "../../common/model/units.js";
+import { addLiveDescription } from "../../common/view/InstrumentDescriptionProperty.js";
 import { handleWithBarImage } from "../../common/view/images.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import { MAX_PIPE_Y, MIN_PIPE_HEIGHT, MIN_PIPE_Y, type Pipe } from "../model/Pipe.js";
@@ -60,6 +70,21 @@ const KEYBOARD_DRAG_SPEED: number = PIPE_HANDLES_NODE_SETTINGS.KEYBOARD_DRAG_SPE
 
 export type PipeHandlesNodeOptions = {
   readonly layoutBounds: Bounds2;
+  readonly unitSystemProperty: EnumerationProperty<UnitSystem>;
+  readonly unitLabelGroups: UnitLabelGroups;
+};
+
+/** Patterns that name and describe a handle; see the `a11y.flow.controls` string group. */
+export type PipeHandleStrings = {
+  readonly pipeHandleTopPatternStringProperty: TReadOnlyProperty<string>;
+  readonly pipeHandleBottomPatternStringProperty: TReadOnlyProperty<string>;
+  readonly pipeHandleDescriptionPatternStringProperty: TReadOnlyProperty<string>;
+};
+
+/** What a screen reader is told about one handle. */
+type HandleAccessibility = {
+  readonly nameProperty: TReadOnlyProperty<string>;
+  readonly descriptionProperty: TReadOnlyProperty<string>;
 };
 
 export class PipeHandlesNode extends Node {
@@ -69,7 +94,7 @@ export class PipeHandlesNode extends Node {
     pipe: Pipe,
     pipeNode: PipeNode,
     modelViewTransform: ModelViewTransform2,
-    accessibleName: TReadOnlyProperty<string>,
+    strings: PipeHandleStrings,
     options: PipeHandlesNodeOptions,
   ) {
     super();
@@ -91,52 +116,36 @@ export class PipeHandlesNode extends Node {
 
     for (let index = 0; index < pipe.crossSections.length; index++) {
       const section = pipe.crossSections[index] as PipeCrossSection;
-      const isEnd = index === 0 || index === lastIndex;
       const pipeHead = index === 0 ? pipeNode.leftPipeFront : index === lastIndex ? pipeNode.rightPipe : null;
 
-      this.addChild(
-        isEnd && pipeHead
-          ? createRimHandle(
-              section,
-              pipeHead,
-              modelViewTransform,
-              accessibleName,
-              disposers,
-              pipe.shapeVersionProperty,
-              {
-                isTop: true,
-                moved: section.topYProperty,
-                limit: section.bottomYProperty,
-              },
-            )
-          : createMiddleHandle(section, modelViewTransform, accessibleName, disposers, {
-              isTop: true,
-              moved: section.topYProperty,
-              limit: section.bottomYProperty,
-            }),
-      );
-
-      this.addChild(
-        isEnd && pipeHead
-          ? createRimHandle(
-              section,
-              pipeHead,
-              modelViewTransform,
-              accessibleName,
-              disposers,
-              pipe.shapeVersionProperty,
-              {
-                isTop: false,
-                moved: section.bottomYProperty,
-                limit: section.topYProperty,
-              },
-            )
-          : createMiddleHandle(section, modelViewTransform, accessibleName, disposers, {
-              isTop: false,
-              moved: section.bottomYProperty,
-              limit: section.topYProperty,
-            }),
-      );
+      for (const isTop of [true, false]) {
+        const accessibility = createHandleAccessibility(
+          section,
+          isTop,
+          { index: index + 1, total: pipe.crossSections.length },
+          strings,
+          options,
+          disposers,
+        );
+        const config = {
+          isTop: isTop,
+          moved: isTop ? section.topYProperty : section.bottomYProperty,
+          limit: isTop ? section.bottomYProperty : section.topYProperty,
+        };
+        this.addChild(
+          pipeHead
+            ? createRimHandle(
+                section,
+                pipeHead,
+                modelViewTransform,
+                accessibility,
+                disposers,
+                pipe.shapeVersionProperty,
+                config,
+              )
+            : createMiddleHandle(section, modelViewTransform, accessibility, disposers, config),
+        );
+      }
     }
 
     const syncMainHandleY = () => {
@@ -269,6 +278,52 @@ function createMainDragListener(
   });
 }
 
+/** Names one handle by its place on the pipe, and describes where it has put the wall. */
+function createHandleAccessibility(
+  section: PipeCrossSection,
+  isTop: boolean,
+  place: { readonly index: number; readonly total: number },
+  strings: PipeHandleStrings,
+  options: PipeHandlesNodeOptions,
+  disposers: Array<() => void>,
+): HandleAccessibility {
+  const { unitSystemProperty, unitLabelGroups } = options;
+  const nameProperty = new PatternStringProperty(
+    isTop ? strings.pipeHandleTopPatternStringProperty : strings.pipeHandleBottomPatternStringProperty,
+    { index: place.index, total: place.total },
+  );
+  const wallYProperty = new DerivedProperty(
+    [isTop ? section.topYProperty : section.bottomYProperty, unitSystemProperty],
+    (y, system) => formatValue(system.distance, y),
+  );
+  const heightProperty = new DerivedProperty(
+    [section.topYProperty, section.bottomYProperty, unitSystemProperty],
+    (topY, bottomY, system) => formatValue(system.distance, topY - bottomY),
+  );
+  const unitsProperty = new DerivedProperty(
+    [
+      unitSystemProperty,
+      unitLabelGroups.metric.distanceStringProperty,
+      unitLabelGroups.atmospheres.distanceStringProperty,
+      unitLabelGroups.english.distanceStringProperty,
+    ],
+    (system) => system.labels(unitLabelGroups).distanceStringProperty.value,
+  );
+  const descriptionProperty = new PatternStringProperty(strings.pipeHandleDescriptionPatternStringProperty, {
+    y: wallYProperty,
+    height: heightProperty,
+    units: unitsProperty,
+  });
+  disposers.push(() => {
+    descriptionProperty.dispose();
+    unitsProperty.dispose();
+    heightProperty.dispose();
+    wallYProperty.dispose();
+    nameProperty.dispose();
+  });
+  return { nameProperty, descriptionProperty };
+}
+
 function createHandleImage(isTop: boolean): Image {
   return new Image(handleWithBarImage, {
     cursor: "ns-resize",
@@ -280,7 +335,7 @@ function createHandleImage(isTop: boolean): Image {
 function createMiddleHandle(
   section: PipeCrossSection,
   modelViewTransform: ModelViewTransform2,
-  accessibleName: TReadOnlyProperty<string>,
+  accessibility: HandleAccessibility,
   disposers: Array<() => void>,
   config: {
     readonly isTop: boolean;
@@ -293,13 +348,13 @@ function createMiddleHandle(
 
   const wrapper = new Node({
     children: [image],
-    tagName: "div",
-    focusable: true,
+    ...AccessibleDraggableOptions,
     focusHighlight: Shape.bounds(image.bounds.dilated(5)),
-    accessibleName: accessibleName,
+    accessibleName: accessibility.nameProperty,
   });
 
-  attachVerticalDrag(wrapper, section, modelViewTransform, config, disposers);
+  addLiveDescription(wrapper, accessibility.descriptionProperty);
+  attachVerticalDrag(wrapper, section, modelViewTransform, accessibility.descriptionProperty, config, disposers);
 
   const syncFromModel = (y: number) => {
     wrapper.centerX = modelViewTransform.modelToViewX(section.x);
@@ -321,7 +376,7 @@ function createRimHandle(
   section: PipeCrossSection,
   pipeHead: Node,
   modelViewTransform: ModelViewTransform2,
-  accessibleName: TReadOnlyProperty<string>,
+  accessibility: HandleAccessibility,
   disposers: Array<() => void>,
   shapeVersionProperty: Pipe["shapeVersionProperty"],
   config: {
@@ -335,13 +390,13 @@ function createRimHandle(
 
   const wrapper = new Node({
     children: [image],
-    tagName: "div",
-    focusable: true,
+    ...AccessibleDraggableOptions,
     focusHighlight: Shape.bounds(image.bounds.dilated(5)),
-    accessibleName: accessibleName,
+    accessibleName: accessibility.nameProperty,
   });
 
-  attachVerticalDrag(wrapper, section, modelViewTransform, config, disposers);
+  addLiveDescription(wrapper, accessibility.descriptionProperty);
+  attachVerticalDrag(wrapper, section, modelViewTransform, accessibility.descriptionProperty, config, disposers);
 
   const syncRimPosition = () => {
     const rimOffset = RIM_HANDLE_X_INSET * PIPE_HEAD_X_SCALE;
@@ -367,6 +422,7 @@ function attachVerticalDrag(
   wrapper: Node,
   section: PipeCrossSection,
   modelViewTransform: ModelViewTransform2,
+  descriptionProperty: TReadOnlyProperty<string>,
   config: {
     readonly isTop: boolean;
     readonly moved: PipeCrossSection["topYProperty"];
@@ -417,6 +473,8 @@ function attachVerticalDrag(
 
   const dragBoundsProperty = new Property(new Bounds2(section.x, MIN_PIPE_Y, section.x, MAX_PIPE_Y));
 
+  const announceResult = () => wrapper.addAccessibleContextResponse(descriptionProperty.value);
+
   // `useParentOffset` measures the grab offset against dragPositionProperty through
   // the transform. The wrapper is placed by its bar tip or against a pipe rim, so its
   // origin is not the point being dragged.
@@ -426,6 +484,7 @@ function attachVerticalDrag(
     useParentOffset: true,
     dragBoundsProperty: dragBoundsProperty,
     mapPosition: constrain,
+    end: announceResult,
   });
   wrapper.addInputListener(dragListener);
 
@@ -436,6 +495,7 @@ function attachVerticalDrag(
     mapPosition: constrain,
     dragSpeed: modelViewTransform.modelToViewDeltaX(KEYBOARD_DRAG_SPEED),
     shiftDragSpeed: modelViewTransform.modelToViewDeltaX(KEYBOARD_DRAG_SPEED) / SHIFT_KEY_SPEED_DIVISOR,
+    end: announceResult,
   });
   wrapper.addInputListener(keyboardDragListener);
 

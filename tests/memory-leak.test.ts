@@ -258,12 +258,18 @@ describeDisposalLeaks([
   {
     name: "PoolFaucetsNode",
     create: () =>
-      new PoolFaucetsNode(underPressureModel.squarePool, underPressureModel.fluidDensityProperty, mvt, {
-        inputFaucetX: underPressureModel.squarePool.getInputFaucetX(),
-        drainFaucetX: underPressureModel.squarePool.getDrainFaucetX(),
-        inputAccessibleName: underPressureA11y.controls.inputFaucetStringProperty,
-        drainAccessibleName: underPressureA11y.controls.drainFaucetStringProperty,
-      }),
+      new PoolFaucetsNode(
+        underPressureModel.squarePool,
+        underPressureModel.fluidDensityProperty,
+        colorOverrideProperty,
+        mvt,
+        {
+          inputFaucetX: underPressureModel.squarePool.getInputFaucetX(),
+          drainFaucetX: underPressureModel.squarePool.getDrainFaucetX(),
+          inputAccessibleName: underPressureA11y.controls.inputFaucetStringProperty,
+          drainAccessibleName: underPressureA11y.controls.drainFaucetStringProperty,
+        },
+      ),
     keepAlive: () => [underPressureModel, mvt],
   },
   {
@@ -278,7 +284,8 @@ describeDisposalLeaks([
         firstMass,
         mvt,
         underPressureStrings.massLabelPatternStringProperty,
-        underPressureA11y.controls.massStringProperty,
+        underPressureA11y.controls.massPatternStringProperty,
+        underPressureA11y.controls.massHelpTextStringProperty,
         dragBounds,
         noop,
       ),
@@ -305,8 +312,10 @@ describeDisposalLeaks([
   {
     name: "PipeHandlesNode",
     create: () =>
-      new PipeHandlesNode(flowModel.pipe, sharedPipeNode, mvt, flowA11y.controls.pipeHandleStringProperty, {
+      new PipeHandlesNode(flowModel.pipe, sharedPipeNode, mvt, flowA11y.controls, {
         layoutBounds,
+        unitSystemProperty: flowModel.unitSystemProperty,
+        unitLabelGroups: unitLabels,
       }),
     keepAlive: () => [flowModel, sharedPipeNode, mvt],
   },
@@ -355,7 +364,7 @@ describeDisposalLeaks([
         waterTowerModel.hose,
         waterTowerModel.waterTower,
         mvt,
-        waterTowerA11y.controls.tankHandleStringProperty,
+        waterTowerA11y.controls.hoseHeightHandleStringProperty,
         waterTowerA11y.controls.hoseAngleHandleStringProperty,
       ),
     keepAlive: () => [waterTowerModel, mvt],

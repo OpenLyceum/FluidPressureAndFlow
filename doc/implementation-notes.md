@@ -197,9 +197,9 @@ what they attach; `tests/memory-leak.test.ts` covers the three screen models plu
 | `common/airPressure` | both anchors of the air column and its linearity |
 | `common/units`, `common/sharedUnits` | every quantity round-trips through every unit system; shared unit state |
 | `under-pressure/pressure` | one test per learning goal, including shape-independence |
-| `under-pressure/ChamberPoolModel` | the press, and the 5:1 coupling ratio |
+| `under-pressure/ChamberPoolModel` | the press, weights dropped from any height, and the 5:1 coupling ratio |
 | `flow/spline` | interpolation, natural end condition, clamping |
-| `flow/Pipe` | continuity, the minimum-height clamp, the friction profile |
+| `flow/Pipe` | continuity (slopes included), the minimum-height clamp, the friction profile and flow |
 | `flow/bernoulli` | constant total head, no negative pressure, tracer containment |
 | `water-tower/torricelli`, `water-tower/Hose` | `v = √(2gh)`, its two independences, volume conservation, hose geometry/pressure |
 | `memory-leak` | dispose regressions on the three screen models, `InstrumentDescriptionProperty`, `SkyGroundNode`, and `UnitSlider` |

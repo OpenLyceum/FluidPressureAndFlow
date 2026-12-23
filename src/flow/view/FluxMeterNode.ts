@@ -15,19 +15,11 @@ import { DerivedProperty, Multilink, PatternStringProperty, Property } from "sce
 import { Bounds2, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
-import {
-  DragListener,
-  KeyboardDragListener,
-  Node,
-  Path,
-  PEER_DESCRIPTION_SIBLING,
-  PEER_PRIMARY_SIBLING,
-  Text,
-  VBox,
-} from "scenerystack/scenery";
+import { DragListener, KeyboardDragListener, Node, Path, Text, VBox } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
 import { FluidPressureAndFlowPanel } from "../../common/FluidPressureAndFlowPanel.js";
 import { formatValue, type UnitLabelGroups, type UnitSystem } from "../../common/model/units.js";
-import { InstrumentDescriptionProperty } from "../../common/view/InstrumentDescriptionProperty.js";
+import { addLiveDescription, InstrumentDescriptionProperty } from "../../common/view/InstrumentDescriptionProperty.js";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -80,9 +72,8 @@ export class FluxMeterNode extends Node {
     accessibleName: TReadOnlyProperty<string>,
   ) {
     super({
+      ...AccessibleDraggableOptions,
       cursor: "ew-resize",
-      tagName: "div",
-      focusable: true,
       accessibleName: accessibleName,
     });
 
@@ -200,12 +191,7 @@ export class FluxMeterNode extends Node {
       unitSystemProperty,
       true,
     );
-    this.accessibleHelpText = descriptionProperty;
-    this.addAriaDescribedbyAssociation({
-      otherNode: this,
-      thisElementName: PEER_PRIMARY_SIBLING,
-      otherElementName: PEER_DESCRIPTION_SIBLING,
-    });
+    addLiveDescription(this, descriptionProperty);
 
     const syncToModel = (position: Vector2) => {
       fluxMeter.xProperty.value = position.x;
@@ -253,7 +239,7 @@ export class FluxMeterNode extends Node {
     layout();
 
     this.disposeFluxMeterNode = () => {
-      this.accessibleHelpText = null;
+      this.descriptionContent = null;
       layoutMultilink.dispose();
       positionProperty.unlink(syncToModel);
       fluxMeter.xProperty.unlink(syncFromModel);

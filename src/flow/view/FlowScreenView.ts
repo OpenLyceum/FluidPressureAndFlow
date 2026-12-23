@@ -12,13 +12,14 @@ import { FLOW_SCREEN_VIEW_SETTINGS } from "../../FluidPressureAndFlowConstants.j
  * the instruments, which have to be readable while they sit over the flow.
  */
 
-import { BooleanProperty, DerivedProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, PatternStringProperty, Property } from "scenerystack/axon";
 import { Bounds2, Vector2 } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Node } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import type { AccordionBox } from "scenerystack/sun";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/FluidPressureAndFlowButtonOptions.js";
 import type { Barometer } from "../../common/model/Barometer.js";
 import { formatValue } from "../../common/model/units.js";
@@ -70,6 +71,7 @@ export class FlowScreenView extends ScreenView {
   private readonly isRulerVisibleProperty = new BooleanProperty(false);
   private readonly rulerPositionProperty = new Property(RULER_HOME_POSITION);
   private readonly particleCanvas: ParticleCanvasNode;
+  private readonly accordionBoxes: readonly AccordionBox[];
 
   public constructor(model: FlowModel, providedOptions?: FlowScreenViewOptions) {
     const options = optionize<FlowScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
@@ -82,6 +84,7 @@ export class FlowScreenView extends ScreenView {
     const common = strings.getCommonStrings();
     const screenStrings = strings.getFlowStrings();
     const a11y = strings.getFlowA11yStrings();
+    const commonA11y = strings.getCommonA11yStrings();
     const unitLabelGroups = strings.getUnitLabelStrings();
 
     const modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
@@ -118,15 +121,11 @@ export class FlowScreenView extends ScreenView {
     this.addChild(pipeNode);
     this.particleCanvas = pipeNode.particleCanvas;
 
-    const pipeHandles = new PipeHandlesNode(
-      model.pipe,
-      pipeNode,
-      modelViewTransform,
-      a11y.controls.pipeHandleStringProperty,
-      {
-        layoutBounds: this.layoutBounds,
-      },
-    );
+    const pipeHandles = new PipeHandlesNode(model.pipe, pipeNode, modelViewTransform, a11y.controls, {
+      layoutBounds: this.layoutBounds,
+      unitSystemProperty: model.unitSystemProperty,
+      unitLabelGroups: unitLabelGroups,
+    });
     this.addChild(pipeHandles);
 
     const fluxMeterNode = new FluxMeterNode(
@@ -177,7 +176,7 @@ export class FlowScreenView extends ScreenView {
     ]);
     this.addChild(toolbox);
 
-    for (const barometer of model.barometers) {
+    for (const [index, barometer] of model.barometers.entries()) {
       const readoutProperty = new DerivedProperty(
         [
           barometer.valueProperty,
@@ -196,14 +195,17 @@ export class FlowScreenView extends ScreenView {
         homePosition: keyboardGrabPosition,
         toolboxBounds: () => toolbox.bounds,
         dragBounds: toolDragBounds,
-        accessibleName: a11y.controls.barometerStringProperty,
+        accessibleName: new PatternStringProperty(commonA11y.numberedInstrumentPatternStringProperty, {
+          name: a11y.controls.barometerStringProperty,
+          index: index + 1,
+        }),
         unitSystemProperty: model.unitSystemProperty,
       });
       barometerNodes.set(barometer, node);
       sensorLayer.addChild(node);
     }
 
-    for (const sensor of model.velocitySensors) {
+    for (const [index, sensor] of model.velocitySensors.entries()) {
       const readoutProperty = new DerivedProperty(
         [
           sensor.valueProperty,
@@ -222,7 +224,10 @@ export class FlowScreenView extends ScreenView {
         homePosition: keyboardGrabPosition,
         toolboxBounds: () => toolbox.bounds,
         dragBounds: toolDragBounds,
-        accessibleName: a11y.controls.speedometerStringProperty,
+        accessibleName: new PatternStringProperty(commonA11y.numberedInstrumentPatternStringProperty, {
+          name: a11y.controls.speedometerStringProperty,
+          index: index + 1,
+        }),
         unitSystemProperty: model.unitSystemProperty,
       });
       speedometerNodes.set(sensor, node);
@@ -281,6 +286,8 @@ export class FlowScreenView extends ScreenView {
       a11y.controls.fluidDensitySliderStringProperty,
     );
     this.addChild(fluidDensityBox);
+
+    this.accordionBoxes = [flowRateBox, fluidDensityBox];
 
     const timeControl = new TimeControlNode(model.isPlayingProperty, {
       timeSpeedProperty: model.timeSpeedProperty,
@@ -346,6 +353,9 @@ export class FlowScreenView extends ScreenView {
   public reset(): void {
     this.isRulerVisibleProperty.reset();
     this.rulerPositionProperty.reset();
+    for (const box of this.accordionBoxes) {
+      box.expandedProperty.reset();
+    }
   }
 
   /**

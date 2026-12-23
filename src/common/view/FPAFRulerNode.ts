@@ -14,10 +14,10 @@ import { FPAF_RULER_NODE_SETTINGS } from "../../FluidPressureAndFlowConstants.js
  */
 
 import { type EnumerationProperty, Multilink, Property, type TReadOnlyProperty } from "scenerystack/axon";
-import type { Bounds2, Vector2 } from "scenerystack/dot";
+import { type Bounds2, Vector2 } from "scenerystack/dot";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { DragListener, Font, KeyboardDragListener, Node } from "scenerystack/scenery";
-import { CloseButton, RulerNode } from "scenerystack/scenery-phet";
+import { AccessibleDraggableOptions, CloseButton, RulerNode } from "scenerystack/scenery-phet";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import { toDisplayValue, type UnitLabelGroups, type UnitSystem } from "../model/units.js";
@@ -69,9 +69,8 @@ export class FPAFRulerNode extends Node {
     providedOptions?: FPAFRulerNodeOptions,
   ) {
     super({
+      ...AccessibleDraggableOptions,
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       accessibleName: accessibleName,
     });
 
@@ -113,6 +112,10 @@ export class FPAFRulerNode extends Node {
       const previous = rulerLayer.children[0];
       rulerLayer.children = [ruler];
       previous?.dispose();
+
+      // The ruler's own top left corner is this node's origin, so the close button
+      // above it plays no part in where the ruler lands.
+      rulerLayer.leftTop = Vector2.ZERO;
     };
 
     const rebuildMultilink = Multilink.multilinkAny(
@@ -126,25 +129,19 @@ export class FPAFRulerNode extends Node {
     rebuild();
 
     const updatePosition = (position: Vector2) => {
-      this.leftTop = modelViewTransform.modelToViewPosition(position);
+      this.translation = modelViewTransform.modelToViewPosition(position);
     };
     positionProperty.link(updatePosition);
 
     let closeButton: CloseButton | null = null;
-    let positionCloseButton: ((position: Vector2) => void) | null = null;
     if (providedOptions?.onClose) {
-      const button = new CloseButton({
+      closeButton = new CloseButton({
         iconLength: 12,
         listener: providedOptions.onClose,
+        left: 0,
+        bottom: 0,
       });
-      closeButton = button;
-      positionCloseButton = (position: Vector2) => {
-        const viewPosition = modelViewTransform.modelToViewPosition(position);
-        button.left = viewPosition.x - RULER_WIDTH;
-        button.bottom = viewPosition.y;
-      };
-      positionProperty.link(positionCloseButton);
-      this.addChild(button);
+      this.addChild(closeButton);
     }
 
     const dragBoundsProperty = new Property(dragBounds);
@@ -174,9 +171,6 @@ export class FPAFRulerNode extends Node {
     this.disposeFPAFRulerNode = () => {
       rebuildMultilink.dispose();
       positionProperty.unlink(updatePosition);
-      if (positionCloseButton) {
-        positionProperty.unlink(positionCloseButton);
-      }
       dragListener.dispose();
       keyboardDragListener.dispose();
       dragBoundsProperty.dispose();

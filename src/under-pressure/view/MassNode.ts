@@ -15,6 +15,7 @@ import { PatternStringProperty, Property, type TReadOnlyProperty } from "scenery
 import { type Bounds2, Vector2 } from "scenerystack/dot";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { DragListener, KeyboardDragListener, Node, Rectangle, Text } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
 import { SHIFT_KEY_SPEED_DIVISOR } from "../../FluidPressureAndFlowConstants.js";
 import type { MassModel } from "../model/MassModel.js";
@@ -30,14 +31,15 @@ export class MassNode extends Node {
     modelViewTransform: ModelViewTransform2,
     massLabelPatternProperty: TReadOnlyProperty<string>,
     accessibleName: TReadOnlyProperty<string>,
+    accessibleHelpText: TReadOnlyProperty<string>,
     dragBounds: Bounds2,
     onRelease: () => void,
   ) {
     super({
+      ...AccessibleDraggableOptions,
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       accessibleName: accessibleName,
+      accessibleHelpText: accessibleHelpText,
     });
 
     const viewWidth = modelViewTransform.modelToViewDeltaX(mass.width);

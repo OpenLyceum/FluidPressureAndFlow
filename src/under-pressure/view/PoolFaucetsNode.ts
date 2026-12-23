@@ -81,15 +81,26 @@ export type PoolFaucetsNodeOptions = {
 export class PoolFaucetsNode extends Node {
   private readonly disposePoolFaucetsNode: () => void;
 
+  /**
+   * @param pool - the pool the taps fill and drain
+   * @param fluidDensityProperty - kg/m³, drives the stream colour
+   * @param fluidColorOverrideProperty - a fixed colour that wins over density, the
+   *        same one given to PoolNode, so a stream cannot identify a mystery fluid
+   * @param modelViewTransform - model → view
+   */
   public constructor(
     pool: PoolWithFaucetsModel,
     fluidDensityProperty: NumberProperty,
+    fluidColorOverrideProperty: TReadOnlyProperty<string | null>,
     modelViewTransform: ModelViewTransform2,
     options: PoolFaucetsNodeOptions,
   ) {
     super();
 
-    const fluidColorProperty = new DerivedProperty([fluidDensityProperty], (density) => getFluidColor(density).toCSS());
+    const fluidColorProperty = new DerivedProperty(
+      [fluidDensityProperty, fluidColorOverrideProperty],
+      (density, override) => override ?? getFluidColor(density).toCSS(),
+    );
 
     // ── Fill tap, standing above the ground beside the pool ───────────────────
     const inputFaucet = new FaucetNode(1, pool.inputFaucet.flowRateProperty, pool.inputFaucet.isEnabledProperty, {

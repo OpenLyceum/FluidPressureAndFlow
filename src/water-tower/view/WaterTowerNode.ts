@@ -30,6 +30,7 @@ import {
   Path,
   Rectangle,
 } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
 import { getFluidColor } from "../../common/view/fluidColor.js";
 import { handleImage, wheelImage } from "../../common/view/images.js";
 import FluidPressureAndFlowColors from "../../FluidPressureAndFlowColors.js";
@@ -126,8 +127,7 @@ export class WaterTowerNode extends Node {
     const handle = new Image(handleImage, {
       scale: HANDLE_SCALE,
       cursor: "ns-resize",
-      tagName: "div",
-      focusable: true,
+      ...AccessibleDraggableOptions,
       accessibleName: tankAccessibleName,
     });
 

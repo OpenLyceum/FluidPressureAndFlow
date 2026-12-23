@@ -119,7 +119,10 @@
         "drainFaucet": "Grifo de desagüe",
         "barometer": "Barómetro",
         "ruler": "Regla",
-        "mass": "Pesa",
+        "massPattern": "Pesa {{index}}, {{mass}} kilogramos",
+        "massHelpText": "Lleva la pesa sobre la abertura estrecha y suéltala para presionar el agua.",
+        "massSettledPattern": "Pesas en reposo. Superficie de la columna estrecha en y {{narrow}}, superficie de la columna ancha en y {{wide}} {{units}}.",
+        "massOnGroundPattern": "Pesa en el suelo. Superficie de la columna estrecha en y {{narrow}}, superficie de la columna ancha en y {{wide}} {{units}}.",
         "mysteryChooser": "Elección misteriosa",
         "mysteryFluidComboBox": "Fluido misterioso",
         "mysteryPlanetComboBox": "Planeta misterioso"
@@ -143,7 +146,9 @@
         "barometer": "Barómetro",
         "speedometer": "Velocímetro",
         "ruler": "Regla",
-        "pipeHandle": "Tirador de la tubería",
+        "pipeHandleTopPattern": "Tirador superior de la tubería {{index}} de {{total}}",
+        "pipeHandleBottomPattern": "Tirador inferior de la tubería {{index}} de {{total}}",
+        "pipeHandleDescriptionPattern": "Pared de la tubería en y {{y}} {{units}}. La tubería mide {{height}} {{units}} de alto aquí.",
         "gridInjector": "Inyectar cuadrícula de puntos",
         "fluxMeter": "Medidor de flujo"
       }
@@ -157,6 +162,7 @@
       "currentDetails": "El depósito está lleno al {{fill}} por ciento y el orificio de su base está {{hole}}.",
       "controls": {
         "faucetModeControl": "Modo del grifo",
+        "faucetFlowRate": "Caudal del grifo",
         "fillButton": "Llenar el depósito",
         "hoseCheckbox": "Manguera",
         "rulerCheckbox": "Regla",
@@ -172,10 +178,12 @@
         "sluiceClosed": "Compuerta cerrada",
         "sluiceOpen": "Compuerta abierta",
         "tankHandle": "Altura del depósito",
+        "hoseHeightHandle": "Altura de la manguera",
         "hoseAngleHandle": "Ángulo de la manguera"
       }
     },
     "common": {
+      "numberedInstrumentPattern": "{{name}} {{index}}",
       "instrumentDescriptionPattern": "{{reading}}. Sonda en x {{x}}, y {{y}} {{units}}. El suelo está en y cero.",
       "meterDescriptionPattern": "{{reading}}. Medidor en x {{x}} {{units}}.",
       "fluxReadingsPattern": "{{flowRate}}. {{area}}. {{flux}}",

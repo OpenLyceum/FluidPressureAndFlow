@@ -33,6 +33,7 @@ jobs:
     with:
       run-architecture: true
       unused-mode: required
+      run-browser-tests: true
 
   compliance:
     if: github.event_name != 'schedule' || !github.event.repository.private
