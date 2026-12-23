@@ -10,8 +10,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { toDisplayValue, toSIValue, UnitSystem } from "../../src/common/model/units.js";
-import { EARTH_AIR_PRESSURE, WATER_DENSITY } from "../../src/FluidPressureAndFlowConstants.js";
+import { formatValue, toDisplayValue, toSIValue, UnitSystem } from "../../src/common/model/units.js";
+import { EARTH_AIR_PRESSURE, EARTH_GRAVITY, WATER_DENSITY } from "../../src/FluidPressureAndFlowConstants.js";
 
 const QUANTITIES = ["pressure", "distance", "velocity", "density", "gravity", "flowRate", "flux", "area"] as const;
 
@@ -43,6 +43,11 @@ describe("unit conversions", () => {
 
   it("shows a metre as about 3.28 feet", () => {
     expect(toDisplayValue(UnitSystem.ENGLISH.distance, 1)).toBeCloseTo(3.2808399, 6);
+  });
+
+  it("converts gravity with the same foot as every other quantity", () => {
+    expect(UnitSystem.ENGLISH.gravity.factor).toBe(UnitSystem.ENGLISH.distance.factor);
+    expect(formatValue(UnitSystem.ENGLISH.gravity, EARTH_GRAVITY)).toBe("32.2");
   });
 
   it("leaves metric distance and velocity untouched", () => {

@@ -110,8 +110,12 @@ export const MAX_MODELLED_ALTITUDE = 150;
 
 // ── Pressure readout ──────────────────────────────────────────────────────────
 
-/** Range of the barometer dial (Pa). Values outside it peg the needle. */
-export const PRESSURE_RANGE = new Range(50000, 250000);
+/**
+ * Range of the barometer dial (Pa). Values outside it peg the needle. Starts at 0
+ * so a pool with the atmosphere switched off still moves the needle, and reaches
+ * past the deepest reading available, honey on Jupiter at about 360 kPa.
+ */
+export const PRESSURE_RANGE = new Range(0, 400000);
 
 // ── Under Pressure screen ─────────────────────────────────────────────────────
 
@@ -818,6 +822,12 @@ export const MASS_NODE_SETTINGS = {
   BLOCK_CORNER_Y: 2,
 } as const;
 
+/** Settings for under-pressure/view/PressAnnouncer.ts. */
+export const PRESS_ANNOUNCER_SETTINGS = {
+  /** How long the press must stay at rest before its water levels are announced (s). Long enough not to mistake a turning point for rest. */
+  SETTLED_DURATION: 0.3,
+} as const;
+
 /** Settings for under-pressure/view/MysteryPoolControlsNode.ts. */
 export const MYSTERY_POOL_CONTROLS_NODE_SETTINGS = {
   TEXT_OPTIONS_MAX_WIDTH_FACTOR: 0.8, // dimensionless
@@ -1043,8 +1053,8 @@ export const WATER_TOWER_MODEL_SETTINGS = {
   EFFECTIVE_OUTLET_AREA: 2.8,
   /** Smallest drop that is worth drawing, metres. */
   MIN_DROP_RADIUS: 0.1,
-  /** Maximum inflow from the faucet, m³ per second. */
-  MAX_FAUCET_FLOW_RATE: 30,
+  /** Maximum inflow from the faucet, m³ per second. Just above the fastest possible leak (a full, fully raised tank draining through a hose on the ground, about 61), so Match Leakage never runs past the end of the handle. */
+  MAX_FAUCET_FLOW_RATE: 62,
 } as const;
 
 /** Settings for water-tower/view/FaucetControlPanel.ts. */

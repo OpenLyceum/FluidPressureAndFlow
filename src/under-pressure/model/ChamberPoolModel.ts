@@ -14,11 +14,10 @@
  *     makes the wide column barely twitch, which hides the very effect the scene
  *     exists to show. Using the length ratio keeps the motion visible.
  *
- *  2. When the last weight is lifted off, the columns relax back to level by
- *     shedding a tenth of the remaining displacement per step, rather than
- *     oscillating the way a real coupled fluid would. A physical relaxation
- *     would ring, and a ringing water column reads as a bug rather than as
- *     inertia.
+ *  2. When the last weight is lifted off, the columns relax exponentially back to
+ *     level rather than oscillating the way a real coupled fluid would. A
+ *     physical relaxation would ring, and a ringing water column reads as a bug
+ *     rather than as inertia.
  *
  * Geometry and both heuristics follow the Java source.
  */
@@ -71,11 +70,14 @@ const RESTING_COLUMN_HEIGHT = 1;
  */
 export const TOP_OF_GRASS = 0.025;
 
-/** Fraction of the remaining displacement shed per step once the weights are off. */
-const RELAXATION_FRACTION = 0.1;
+/** Rate at which the remaining displacement decays once the weights are off, 1/s. */
+const RELAXATION_RATE = 6.3;
 
-/** Displacement (metres) below which the column is considered settled. */
-const EQUILIBRIUM_TOLERANCE = 1e-3;
+/** Speed (m/s) below which a weight, or the water column, is considered settled. */
+const SETTLED_SPEED = 0.005;
+
+/** Overlap (metres) within which a block counts as touching the water or the block below. */
+const CONTACT_TOLERANCE = 1e-9;
 
 /**
  * Sub-steps per frame while integrating the masses. The stack is stiff — a block
@@ -84,11 +86,16 @@ const EQUILIBRIUM_TOLERANCE = 1e-3;
  */
 const MASS_SUB_STEPS = 10;
 
-/** Velocity retained per sub-step, damping the stack toward equilibrium. */
-const STACK_FRICTION = 0.98;
+/** Rate at which the water damps the motion of the stack toward equilibrium, 1/s. */
+const STACK_DAMPING_RATE = 12;
 
 /** x-centre of the left opening — where masses are stacked. */
 export const CHAMBER_LEFT_OPENING_CENTER_X = LEFT_CHAMBER_CENTER_X;
+
+/** Height of the wide column when the narrow one stands at the given height, metres. */
+function getRightColumnHeight(leftColumnHeight: number): number {
+  return RESTING_COLUMN_HEIGHT + (RESTING_COLUMN_HEIGHT - leftColumnHeight) / LENGTH_RATIO;
+}
 
 export class ChamberPoolModel extends Pool {
   /**
@@ -105,16 +112,13 @@ export class ChamberPoolModel extends Pool {
   /** The three stackable weights: one heavy block and two half-height ones. */
   public readonly masses: MassModel[];
 
-  /** Displacement at the end of the previous step, used to detect equilibrium. */
-  private previousDisplacement = 0;
+  /** Speed of the narrow column's surface over the previous step, m/s. */
+  private surfaceSpeed = 0;
 
   public constructor() {
     super();
 
-    this.rightColumnHeightProperty = new DerivedProperty(
-      [this.leftColumnHeightProperty],
-      (leftHeight) => RESTING_COLUMN_HEIGHT + Math.abs(RESTING_COLUMN_HEIGHT - leftHeight) / LENGTH_RATIO,
-    );
+    this.rightColumnHeightProperty = new DerivedProperty([this.leftColumnHeightProperty], getRightColumnHeight);
 
     this.waterShapeProperty = new DerivedProperty(
       [this.leftColumnHeightProperty, this.rightColumnHeightProperty],
@@ -247,24 +251,38 @@ export class ChamberPoolModel extends Pool {
 
   // ── Dynamics ────────────────────────────────────────────────────────────────
 
-  /** The masses that have been dropped into the narrow left opening and released. */
-  public getStackedMasses(): MassModel[] {
-    return this.masses.filter(
-      (mass) => mass.getBottomY() < 0 && this.isOverLeftOpening(mass) && !mass.isDraggingProperty.value,
-    );
+  /** Released masses over the narrow opening, lowest first, whether falling or resting. */
+  private getMassesInShaft(): MassModel[] {
+    return this.masses
+      .filter((mass) => !mass.isDraggingProperty.value && this.isOverLeftOpening(mass))
+      .sort((a, b) => a.getBottomY() - b.getBottomY());
   }
 
   /**
-   * True when the water has settled. The view uses this to show the dashed
-   * drop-target line only while the student can actually act on it.
+   * The masses pressing on the narrow column, lowest first: the one touching the
+   * water, and every block resting on it. A block still falling is not included.
+   *
+   * @param surfaceY - altitude of the narrow column's surface, metres
    */
-  public isAtEquilibrium(): boolean {
-    return Math.abs(this.getDisplacement() - this.previousDisplacement) < EQUILIBRIUM_TOLERANCE;
+  public getStackedMasses(surfaceY = this.getLeftSurfaceY()): MassModel[] {
+    const stacked: MassModel[] = [];
+    let supportY = surfaceY;
+    for (const mass of this.getMassesInShaft()) {
+      if (mass.getBottomY() > supportY + CONTACT_TOLERANCE) {
+        break;
+      }
+      stacked.push(mass);
+      supportY = mass.getTopY();
+    }
+    return stacked;
   }
 
-  /** How far the left column has been pushed below its resting height, metres. */
-  private getDisplacement(): number {
-    return Math.abs(RESTING_COLUMN_HEIGHT - this.leftColumnHeightProperty.value);
+  /** True when no released weight, nor the water, is still moving. */
+  public isSettled(): boolean {
+    return (
+      this.surfaceSpeed < SETTLED_SPEED &&
+      this.masses.every((mass) => Math.abs(mass.velocityProperty.value) < SETTLED_SPEED)
+    );
   }
 
   /** True if the block's footprint overlaps the narrow opening that accepts weights. */
@@ -279,92 +297,114 @@ export class ChamberPoolModel extends Pool {
   /**
    * Resolves a released mass.
    *
-   * Only the narrow left shaft accepts a weight. A block released underground
-   * elsewhere is returned to the grass instead of becoming an invisible load on
-   * the press.
+   * Only the narrow left shaft accepts a weight, and it is exactly as wide as
+   * one, so a block let go over it is lined up with it. A block released
+   * underground elsewhere is returned to the grass instead of becoming an
+   * invisible load on the press.
    */
   public releaseMass(mass: MassModel): void {
-    if (mass.getBottomY() < TOP_OF_GRASS && !this.isOverLeftOpening(mass)) {
+    if (this.isOverLeftOpening(mass)) {
+      mass.positionProperty.value = new Vector2(LEFT_CHAMBER_CENTER_X, mass.getBottomY());
+    } else if (mass.getBottomY() < TOP_OF_GRASS) {
       mass.setBottomY(TOP_OF_GRASS);
       mass.velocityProperty.value = 0;
     }
   }
 
   public override step(dt: number, context: PressureContext): void {
-    this.previousDisplacement = this.getDisplacement();
+    const previousHeight = this.leftColumnHeightProperty.value;
 
+    // Carried through the sub-steps as a number and written back once: each write
+    // to the Property rebuilds the water's outline with polygon unions.
+    let height = previousHeight;
     for (let i = 0; i < MASS_SUB_STEPS; i++) {
-      this.stepMasses(dt / MASS_SUB_STEPS, context);
+      height = this.stepMasses(dt / MASS_SUB_STEPS, height, context);
     }
 
-    // The lowest resting mass sets how far the left column has been pushed down.
-    const stacked = this.getStackedMasses();
-    if (stacked.length > 0) {
-      const lowestBottomY = Math.min(...stacked.map((mass) => mass.getBottomY()));
-      const restingSurfaceY = CHAMBER_OPENING_FLOOR_Y + RESTING_COLUMN_HEIGHT;
-      this.leftColumnHeightProperty.value = RESTING_COLUMN_HEIGHT - Math.abs(restingSurfaceY - lowestBottomY);
-    } else {
+    if (this.getStackedMasses(CHAMBER_OPENING_FLOOR_Y + height).length === 0) {
       // Nothing pressing: ease back to level. See the class comment on why this
       // is a relaxation rather than an oscillation.
-      const displacement = this.getDisplacement();
-      this.leftColumnHeightProperty.value += displacement * RELAXATION_FRACTION;
+      height += (RESTING_COLUMN_HEIGHT - height) * (1 - Math.exp(-RELAXATION_RATE * dt));
     }
+
+    this.leftColumnHeightProperty.value = height;
+    this.surfaceSpeed = dt > 0 ? Math.abs(height - previousHeight) / dt : 0;
   }
 
   /**
    * Integrates the masses for one sub-step: free blocks fall under gravity, and
    * the stack resting on the water balances its weight against the head of the
    * wide column.
+   *
+   * @returns the narrow column's height afterwards, metres
    */
-  private stepMasses(dt: number, context: PressureContext): void {
+  private stepMasses(dt: number, columnHeight: number, context: PressureContext): number {
     const gravity = context.gravity;
-    const stacked = this.getStackedMasses();
+    const stacked = this.getStackedMasses(CHAMBER_OPENING_FLOOR_Y + columnHeight);
 
     for (const mass of this.masses) {
       if (stacked.includes(mass) || mass.isDraggingProperty.value) {
         continue;
       }
-      if (mass.getBottomY() > TOP_OF_GRASS) {
+      const isOverShaft = this.isOverLeftOpening(mass);
+      if (isOverShaft || mass.getBottomY() > TOP_OF_GRASS) {
         const velocity = mass.velocityProperty.value - gravity * dt;
-        mass.velocityProperty.value = velocity;
-        mass.setBottomY(Math.max(mass.getBottomY() + velocity * dt, TOP_OF_GRASS));
+        const nextY = mass.getBottomY() + velocity * dt;
+        // Over the open shaft there is no ground to land on; what stops the block
+        // is the water, or another block, once it joins the stack.
+        const hasLanded = !isOverShaft && nextY <= TOP_OF_GRASS;
+        mass.velocityProperty.value = hasLanded ? 0 : velocity;
+        mass.setBottomY(hasLanded ? TOP_OF_GRASS : nextY);
       } else {
         mass.velocityProperty.value = 0;
       }
     }
 
-    if (stacked.length === 0) {
-      return;
-    }
+    return this.stepStack(stacked, dt, columnHeight, context);
+  }
 
-    // Treat the stack as one body: its combined weight pushes down, and the
-    // water pushes back with the head standing in the wide column.
-    const sorted = [...stacked].sort((a, b) => a.getBottomY() - b.getBottomY());
-    const bottomMass = sorted[0];
+  /**
+   * Moves the stack as one body, with the narrow column's surface held under it.
+   *
+   * @returns the narrow column's height afterwards, metres
+   */
+  private stepStack(stacked: readonly MassModel[], dt: number, columnHeight: number, context: PressureContext): number {
+    const bottomMass = stacked[0];
     if (!bottomMass) {
-      return;
+      return columnHeight;
     }
+    const gravity = context.gravity;
     const totalMass = stacked.reduce((sum, mass) => sum + mass.mass, 0);
+
+    // A block that has just landed brings its momentum with it.
+    const momentum = stacked.reduce((sum, mass) => sum + mass.mass * mass.velocityProperty.value, 0);
 
     // ρgh is a pressure, not a force — the contact area is missing. Upstream has
     // the same gap, and correcting it here would change the tuning of the whole
     // scene, so it is inherited and recorded in doc/model.md rather than fixed
     // in isolation.
-    const head = this.getRightSurfaceY() - bottomMass.getBottomY();
-    const pressureForce = Math.abs(context.fluidDensity * gravity * head);
+    const head = CHAMBER_OPENING_FLOOR_Y + getRightColumnHeight(columnHeight) - bottomMass.getBottomY();
+    const pressureForce = context.fluidDensity * gravity * head;
     const acceleration = (-totalMass * gravity + pressureForce) / totalMass;
-    const velocity = (bottomMass.velocityProperty.value + acceleration * dt) * STACK_FRICTION;
-    bottomMass.velocityProperty.value = velocity;
-    bottomMass.setBottomY(bottomMass.getBottomY() + velocity * dt);
+    let velocity = (momentum / totalMass + acceleration * dt) * Math.exp(-STACK_DAMPING_RATE * dt);
+    let bottomY = bottomMass.getBottomY() + velocity * dt;
+
+    // The shaft ends where the chamber begins. Below that the block would have
+    // nothing to push against, so the narrow column can empty but not go negative.
+    if (bottomY <= CHAMBER_OPENING_FLOOR_Y) {
+      bottomY = CHAMBER_OPENING_FLOOR_Y;
+      velocity = 0;
+    }
 
     // Everything above rides on the block below it.
-    for (let i = 1; i < sorted.length; i++) {
-      const above = sorted[i];
-      const below = sorted[i - 1];
-      if (above && below) {
-        above.setBottomY(below.getTopY());
-      }
+    let supportY = bottomY;
+    for (const mass of stacked) {
+      mass.velocityProperty.value = velocity;
+      mass.setBottomY(supportY);
+      supportY = mass.getTopY();
     }
+
+    return Math.min(RESTING_COLUMN_HEIGHT, bottomY - CHAMBER_OPENING_FLOOR_Y);
   }
 
   public override reset(): void {
@@ -372,6 +412,6 @@ export class ChamberPoolModel extends Pool {
     for (const mass of this.masses) {
       mass.reset();
     }
-    this.previousDisplacement = 0;
+    this.surfaceSpeed = 0;
   }
 }

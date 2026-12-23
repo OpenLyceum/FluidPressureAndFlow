@@ -2,6 +2,7 @@ import { Vector2 } from "scenerystack/dot";
 import { describe, expect, it } from "vitest";
 import { Hose } from "../../src/water-tower/model/Hose.js";
 import { getMinOutletY } from "../../src/water-tower/model/HoseGeometry.js";
+import { MAX_TANK_BASE_Y } from "../../src/water-tower/model/WaterTower.js";
 import { WaterTowerModel } from "../../src/water-tower/model/WaterTowerModel.js";
 
 describe("hose geometry and pressure", () => {
@@ -12,6 +13,21 @@ describe("hose geometry and pressure", () => {
     expect(model.hose.getPipeShape(model.waterTower.getHolePosition()).containsPoint(point)).toBe(true);
     expect(model.getPressureAt(point.x, point.y)).toBeCloseTo(model.getAirPressure(9) + 1000 * 9.8 * (9 - point.y), 6);
     expect(model.getPressureAt(point.x, point.y)).not.toBe(model.getAirPressure(point.y));
+    model.dispose();
+  });
+
+  it("never reports a negative pressure high in the hose", () => {
+    const model = new WaterTowerModel();
+    model.hose.isEnabledProperty.value = true;
+    model.hose.angleProperty.value = 0;
+    model.hose.outletYProperty.value = getMinOutletY(0);
+    model.waterTower.baseCenterProperty.value = new Vector2(0, MAX_TANK_BASE_Y);
+    const point = new Vector2(6.5, 15.5);
+    expect(model.hose.containsPoint(model.waterTower.getHolePosition(), point.x, point.y)).toBe(true);
+    for (const density of [1000, 1420]) {
+      model.fluidDensityProperty.value = density;
+      expect(model.getPressureAt(point.x, point.y)).toBe(0);
+    }
     model.dispose();
   });
 

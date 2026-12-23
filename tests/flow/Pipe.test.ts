@@ -48,6 +48,27 @@ describe("Pipe", () => {
     }
   });
 
+  it("carries the same flow through every vertical section of a sloping pipe", () => {
+    // A constant height, climbing two metres between adjacent handles.
+    pipe.crossSections.forEach((section, index) => {
+      const offset = index < 3 ? 0 : 2;
+      section.topYProperty.value = -2 + offset;
+      section.bottomYProperty.value = -4 + offset;
+    });
+    const flowRate = pipe.flowRateProperty.value;
+    for (const x of [-5, -3, -1, 0, 2]) {
+      for (const fraction of [0.1, 0.5, 0.9]) {
+        const y = pipe.fractionToY(x, fraction);
+        expect(pipe.getVelocity(x, y).x * pipe.getCrossSectionalArea(x)).toBeCloseTo(flowRate, 6);
+        expect(pipe.getTweakedVx(x, y) * pipe.getCrossSectionalArea(x)).toBeCloseTo(flowRate, 6);
+      }
+    }
+    // The slope adds a vertical part rather than borrowing from the horizontal one.
+    const steep = pipe.getVelocity(-1, pipe.fractionToY(-1, 0.5));
+    expect(steep.y).toBeGreaterThan(0.5);
+    expect(steep.magnitude).toBeGreaterThan(pipe.getSpeed(-1));
+  });
+
   it("speeds the fluid up where the pipe is narrower", () => {
     const middle = pipe.crossSections[3];
     expect(middle).toBeDefined();
@@ -87,11 +108,31 @@ describe("Pipe", () => {
   });
 
   describe("friction", () => {
-    it("raises centreline speed to compensate for slower flow near the wall", () => {
-      const centreY = pipe.fractionToY(0, 0.5);
-      const withoutFriction = pipe.getTweakedVx(0, centreY);
+    it("runs the centreline faster than the section's mean to make up for slower flow near the wall", () => {
       pipe.isFrictionEnabledProperty.value = true;
-      expect(pipe.getTweakedVx(0, centreY)).toBeGreaterThan(withoutFriction);
+      expect(pipe.getTweakedVx(0, pipe.fractionToY(0, 0.5))).toBeGreaterThan(pipe.getSpeed(0));
+    });
+
+    it("never carries more than the frictionless flow, however wide the pipe", () => {
+      const shapes: [string, (index: number) => [number, number]][] = [
+        ["initial", () => [-3, -1]],
+        ["widest", () => [-4, 0]],
+        ["narrowest", () => [-3, -2]],
+        ["one raised handle", (index) => [-3, index === 3 ? 0 : -1]],
+        ["wide and narrow", (index) => (index % 2 === 0 ? [-4, 0] : [-2.5, -1.5])],
+      ];
+      for (const [name, wallsAt] of shapes) {
+        pipe.crossSections.forEach((section, index) => {
+          const [bottomY, topY] = wallsAt(index);
+          section.bottomYProperty.value = bottomY;
+          section.topYProperty.value = topY;
+        });
+        pipe.isFrictionEnabledProperty.value = false;
+        const withoutFriction = pipe.effectiveFlowRateProperty.value;
+        pipe.isFrictionEnabledProperty.value = true;
+        expect(pipe.effectiveFlowRateProperty.value, name).toBeLessThan(withoutFriction);
+        expect(pipe.effectiveFlowRateProperty.value, name).toBeGreaterThan(0);
+      }
     });
 
     it("slows particles near the wall", () => {

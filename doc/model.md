@@ -67,7 +67,7 @@ off sets it to 0 everywhere.
 | Sea-level air pressure | 101 325 Pa |
 | Air pressure at 150 m | 99 490 Pa |
 | Pool depth | 3 m |
-| Barometer dial range | 50–250 kPa |
+| Barometer dial range | 0–400 kPa |
 
 ### The four vessels
 
@@ -112,10 +112,12 @@ An incompressible, inviscid, steady flow through a pipe the student reshapes.
 Continuity fixes the speed from the flow rate `Q`:
 
 ```
-v(x) = Q / A(x),        A(x) = π · (h(x)/2)²
+v_x(x) = Q / A(x),      A(x) = π · (h(x)/2)²
 ```
 
-where `h(x)` is the pipe's height at `x`. The pipe is treated as a **circular
+where `h(x)` is the pipe's height at `x`. `A` is a *vertical* section, so it is the
+horizontal part of the velocity that carries the flow; where the pipe slopes at an
+angle θ the total speed is `v = Q / (A cos θ)`. The pipe is treated as a **circular
 duct seen in section**, not as the two-dimensional slot it is drawn as. That is a
 deliberate choice inherited from PhET: a slot's area would go as `h`, and the
 quadratic is what makes the speed-up large enough to notice.
@@ -136,8 +138,20 @@ handles would put a corner — and so a discontinuity in area, speed and pressur
 at every one.
 
 The **friction** checkbox adds a laminar velocity profile and a
-Hagen–Poiseuille resistance. At a fixed slider (pump) setting, a narrower pipe
-therefore carries less fluid, and static pressure falls downstream.
+Hagen–Poiseuille resistance `R ∝ ∫dx/r⁴`, measured relative to the initial pipe.
+The slider becomes a pump setting, with the pipe's resistance in series with the
+pump's own:
+
+```
+Q = Q_slider / (1 + 0.25 · R)
+ΔP(x) = 12 kPa · (Q / 5 m³/s) · R(inlet → x)
+```
+
+So friction always lowers the flow, a narrower pipe carries less than a wide one,
+and static pressure falls downstream. The Bernoulli term uses the section's mean
+flow rather than the local profile: Bernoulli does not hold across streamlines in a
+viscous fluid, and `P + ρgy` has to be uniform across a straight section. The
+speedometer and the dots show the local profile.
 
 **Flux meter**: `flux = Q / A(x)`, shown alongside `A(x)` and `Q` so the three
 can be watched trading off.
@@ -180,7 +194,8 @@ take away. Drops then fly ballistically under `g`.
 
 Pressure in the tank is hydrostatic, as on screen 1. Inside an attached hose it
 follows the same hydrostatic elevation term relative to the open nozzle; in the
-free jet it is atmospheric. The hose's cached SI outline is shared by pressure
+free jet it is atmospheric. High above a low nozzle that term would go negative, so
+the reading is clamped at 0, as on the Flow screen. The hose's cached SI outline is shared by pressure
 sampling and rendering, including its stepped riser and bends.
 
 There is deliberately **no gravity control** on this screen. PhET's design
@@ -196,6 +211,7 @@ speed and the drop height, which they cannot do if a slider hands it to them.
 | Initial fill | 80 % of capacity |
 | Hole diameter | 1 m |
 | Effective outlet area | 2.8 m² (tuned; see below) |
+| Maximum faucet inflow | 62 m³/s, just above the fastest possible leak |
 | Internal timestep | 0.016 s, fixed |
 | Hose nozzle | x = 17 m, angle-dependent ground clearance ≤ y ≤ 14 m, angle ∈ [0, π/2] |
 
@@ -215,15 +231,18 @@ and the effect the scene exists to show is invisible. The model uses the ratio o
 the openings' *widths* (5:1) instead. `ChamberPoolModel`.
 
 **2. The chamber pool relaxes rather than oscillates.**
-With the weights removed, the columns return to level by shedding a tenth of the
-remaining displacement per step. A physical coupled-fluid relaxation would ring,
+With the weights removed, the columns return to level exponentially, at 6.3 s⁻¹
+(a tenth of the remaining displacement per frame at 60 Hz, whatever the actual
+frame rate). A physical coupled-fluid relaxation would ring,
 and a ringing water column reads as a bug. `ChamberPoolModel.step`.
 
 **3. The chamber pool's stack balance is dimensionally inconsistent.**
 The upward term on the stack of weights is `ρgh`, which is a pressure, not a
 force — the contact area is missing. This is upstream's formulation; correcting
 it in isolation would change the tuning of the whole scene without changing what
-it teaches. Marked in `ChamberPoolModel.stepMasses`.
+it teaches. Marked in `ChamberPoolModel.stepStack`. One consequence is that a full
+stack on a light fluid would sink out of the shaft, so it stops at the shaft's
+floor, with the narrow column empty.
 
 **4. Air pressure scales with gravity.**
 `airPressure(y) · g / 9.8`. Defensible — the weight of the air column does scale
@@ -240,18 +259,24 @@ actually exposes, and the value is kept so readouts match upstream.
 **6. Friction is a relative, not material-specific, viscosity model.**
 It uses the Hagen–Poiseuille fourth-power radius relationship to produce a
 pressure loss and reduced flow through a constriction, but the single checkbox
-does not expose a viscosity value or differentiate water from honey.
+does not expose a viscosity value or differentiate water from honey. The pump's
+own resistance, four times that of the initial pipe, is likewise a tuning choice.
 
 **7. Pressure on the Flow screen is clamped at zero.**
 Bernoulli's `−½ρv²` term can be driven negative in a narrow, fast pipe. Negative
 pressure is meaningless; it is a sign the model has left its domain. The pipe's
-1 m minimum height is the upstream mitigation and is known to be insufficient
+1 m minimum height is the upstream mitigation and is known to be insufficient, more
+so where a narrow pipe also climbs steeply
 ([#199](https://github.com/phetsims/fluid-pressure-and-flow/issues/199)), so the
 reported value is additionally clamped at 0.
 
 **8. The hose has a constant-speed approximation.**
 The static pressure changes with elevation through the hose and equals ambient
-pressure at the open nozzle, but bends and wall losses in the hose are omitted.
+pressure at the open nozzle, but bends and wall losses in the hose are omitted. The
+hose also never breaks suction. With the tank raised and the nozzle near the ground,
+the water at the top of the hose would be below zero absolute pressure; a real column
+would part there and flow more slowly, whereas the sim reports 0 and keeps the full
+Torricelli speed.
 
 **9. The Water Tower's outlet area is tuned, not derived.**
 `A_eff = 2.8 m²` is not `π(d/2)²`. A real orifice discharges less than its

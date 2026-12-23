@@ -6,7 +6,7 @@ import { FLOW_MODEL_COORDINATES, FLOW_MODEL_SETTINGS } from "../../FluidPressure
  * reshape, with barometers and speedometers to catch what happens when it does.
  *
  * ── Pressure ─────────────────────────────────────────────────────────────────
- * Inside the pipe, Bernoulli along a streamline:
+ * Inside the pipe, Bernoulli along a streamline, less any friction loss:
  *
  *     P = P₀ − ρgy − ½ρv²
  *
@@ -96,10 +96,9 @@ const PIPE_REFERENCE_PRESSURE = getStandardAirPressure(0);
 const WALL_MARGIN: number = FLOW_MODEL_SETTINGS.WALL_MARGIN;
 
 /**
- * Pressure loss through the initial straight pipe at the slider's default
- * setting, Pa. The value makes the loss measurable while retaining a positive
- * absolute pressure across the supported range; shape dependence comes from
- * Hagen–Poiseuille's r⁻⁴ resistance in Pipe.
+ * Pressure loss through the initial straight pipe when it carries the default
+ * flow rate, Pa. Losses scale as the flow actually carried times the pipe's
+ * Hagen–Poiseuille r⁻⁴ resistance, both from Pipe.
  */
 const DEFAULT_FRICTION_PRESSURE_DROP: number = FLOW_MODEL_SETTINGS.DEFAULT_FRICTION_PRESSURE_DROP;
 
@@ -161,11 +160,15 @@ export class FlowModel extends FluidPressureAndFlowModel {
       return null;
     }
 
-    const speed = this.pipe.getTweakedVelocity(x, y).magnitude;
+    // The section's mean flow, not the local friction profile: Bernoulli does not
+    // hold across streamlines in a viscous fluid, and P + ρgy has to be the same at
+    // every height in a straight section. The speedometer keeps the local profile.
+    const speed = this.pipe.getVelocity(x, y).magnitude;
     const density = this.fluidDensityProperty.value;
     const frictionLoss = this.pipe.isFrictionEnabledProperty.value
       ? DEFAULT_FRICTION_PRESSURE_DROP *
-        (this.pipe.flowRateProperty.value / DEFAULT_FLOW_RATE) *
+        (this.pipe.effectiveFlowRateProperty.value / DEFAULT_FLOW_RATE) *
+        this.pipe.getRelativeHydraulicResistance() *
         this.pipe.getResistanceFractionAt(x)
       : 0;
     const pressure =

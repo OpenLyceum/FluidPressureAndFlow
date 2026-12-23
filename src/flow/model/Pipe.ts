@@ -73,8 +73,18 @@ const SPLINE_SAMPLES = 70;
  */
 const FRICTION_PROFILE_OVERSHOOT = 0.2;
 
+/**
+ * Resistance of the initial straight pipe relative to that of the source feeding
+ * it (dimensionless). Because the source's own share never vanishes, even an
+ * infinitely wide pipe carries no more than the frictionless flow.
+ */
+const PIPE_TO_SOURCE_RESISTANCE = 0.25;
+
 /** Samples used to integrate the relative Hagen–Poiseuille resistance. */
 const RESISTANCE_SAMPLES = 120;
+
+/** Half-width of the interval used to measure a streamline's slope, metres. */
+const SLOPE_EPSILON = 1e-7;
 
 /** A sampled point on the wall: an x with the floor and ceiling there. */
 export type WallSample = {
@@ -96,9 +106,10 @@ export class Pipe {
    * Flow actually carried by the pipe, m³/s.
    *
    * With friction off this is the student-selected flow rate. With it on, the
-   * slider represents the pump setting for the original, straight pipe: a
-   * narrower or longer-resistance path passes less fluid at that same driving
-   * pressure. This is the missing behaviour in upstream issues #314 and #318.
+   * slider represents the pump setting: the pipe's resistance is in series with
+   * the source's, so the flow is always below the slider value and falls further
+   * as the pipe is narrowed. This is the missing behaviour in upstream issues
+   * #314 and #318.
    */
   public readonly effectiveFlowRateProperty: TReadOnlyProperty<number>;
 
@@ -142,7 +153,9 @@ export class Pipe {
     this.effectiveFlowRateProperty = new DerivedProperty(
       [this.flowRateProperty, this.isFrictionEnabledProperty, this.shapeVersionProperty],
       (requestedFlowRate, hasFriction) =>
-        hasFriction ? requestedFlowRate / this.getRelativeHydraulicResistance() : requestedFlowRate,
+        hasFriction
+          ? requestedFlowRate / (1 + PIPE_TO_SOURCE_RESISTANCE * this.getRelativeHydraulicResistance())
+          : requestedFlowRate,
     );
   }
 
@@ -260,7 +273,12 @@ export class Pipe {
     return Math.PI * radius * radius;
   }
 
-  /** Speed at x from continuity, m/s. Before slope and friction corrections. */
+  /**
+   * Horizontal speed at x from continuity, m/s, averaged over the section.
+   *
+   * The area is that of a *vertical* section, so what crosses it is the
+   * horizontal component of the velocity and nothing else.
+   */
   public getSpeed(x: number): number {
     return this.effectiveFlowRateProperty.value / this.getCrossSectionalArea(x);
   }
@@ -327,44 +345,22 @@ export class Pipe {
   }
 
   /**
-   * Velocity at a point, before friction: continuity sets the magnitude, and the
-   * local slope of the wall sets the direction.
+   * Velocity at a point, before friction: continuity sets the horizontal part,
+   * and the local slope of the streamline adds the vertical part. The total speed
+   * on a slope is therefore `Q / (A cos θ)`, and `v_x · A` is Q everywhere.
    */
   public getVelocity(x: number, y: number): Vector2 {
     const fraction = this.getFractionToTop(x, y);
-    const epsilon = 1e-7;
-    const before = new Vector2(x - epsilon, this.fractionToY(x - epsilon, fraction));
-    const after = new Vector2(x + epsilon, this.fractionToY(x + epsilon, fraction));
-    const direction = after.minus(before);
-    const magnitude = direction.magnitude;
-    return magnitude === 0 ? new Vector2(this.getSpeed(x), 0) : direction.timesScalar(this.getSpeed(x) / magnitude);
+    const slope =
+      (this.fractionToY(x + SLOPE_EPSILON, fraction) - this.fractionToY(x - SLOPE_EPSILON, fraction)) /
+      (2 * SLOPE_EPSILON);
+    const vx = this.getSpeed(x);
+    return new Vector2(vx, vx * slope);
   }
 
-  /**
-   * Horizontal velocity of a particle at a point, with two corrections.
-   *
-   * First, the speed from continuity is along the flow, and where the pipe
-   * slopes that has a vertical part; a particle's *horizontal* progress is the
-   * speed scaled down by the slope. Without this, particles near a steeply
-   * sloping wall visibly outrun the ones in the middle.
-   *
-   * Second, if friction is on, a quadratic profile slows the particle in
-   * proportion to its distance from the centreline.
-   */
+  /** Horizontal velocity of a particle at a point, with the friction profile applied. */
   public getTweakedVx(x: number, y: number): number {
-    const velocity = this.getVelocity(x, y);
-    const magnitude = velocity.magnitude;
-    if (magnitude === 0) {
-      return 0;
-    }
-    const vx = (this.getSpeed(x) * Math.abs(velocity.x)) / magnitude;
-
-    if (!this.isFrictionEnabledProperty.value) {
-      return vx;
-    }
-
-    const fractionToTop = this.getFractionToTop(x, y);
-    return vx * frictionProfile(fractionToTop);
+    return this.getTweakedVelocity(x, y).x;
   }
 
   /** Velocity of a particle at a point, with the friction profile applied. */

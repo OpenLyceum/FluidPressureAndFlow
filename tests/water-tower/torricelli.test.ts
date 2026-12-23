@@ -10,10 +10,12 @@
  * make the sim teach the opposite of Torricelli's law.
  */
 
+import { Vector2 } from "scenerystack/dot";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EARTH_GRAVITY } from "../../src/FluidPressureAndFlowConstants.js";
 import { FaucetMode } from "../../src/water-tower/model/FaucetMode.js";
-import { TANK_RADIUS, TANK_VOLUME } from "../../src/water-tower/model/WaterTower.js";
+import { getMinOutletY } from "../../src/water-tower/model/HoseGeometry.js";
+import { MAX_TANK_BASE_Y, TANK_RADIUS, TANK_VOLUME } from "../../src/water-tower/model/WaterTower.js";
 import { WaterTowerModel } from "../../src/water-tower/model/WaterTowerModel.js";
 
 /** Cross-sectional area of the tank, m². */
@@ -156,6 +158,59 @@ describe("volume conservation", () => {
   it("relates fluid level to volume through the tank's cross-section", () => {
     model.waterTower.fluidVolumeProperty.value = TANK_AREA * 4;
     expect(model.waterTower.getFluidLevel()).toBeCloseTo(4, 9);
+  });
+});
+
+describe("the faucet", () => {
+  let model: WaterTowerModel;
+
+  beforeEach(() => {
+    model = new WaterTowerModel();
+  });
+
+  it("shuts off when the tank fills up in Manual mode, and stays off", () => {
+    model.faucetFlowRateProperty.value = 0.6;
+    model.waterTower.fill();
+    expect(model.faucetFlowRateProperty.value).toBe(0);
+
+    model.waterTower.isHoleOpenProperty.value = true;
+    model.stepOnce(0.016);
+    expect(model.faucetFlowRateProperty.value).toBe(0);
+    expect(model.faucetDrops.length).toBe(0);
+  });
+
+  it("shuts off when Match Leakage is switched to Manual over a full tank", () => {
+    model.waterTower.fill();
+    model.waterTower.isHoleOpenProperty.value = true;
+    model.faucetModeProperty.value = FaucetMode.MATCH_LEAKAGE;
+    model.stepOnce(0.016);
+    expect(model.waterTower.isFullProperty.value).toBe(true);
+    expect(model.faucetFlowRateProperty.value).toBeGreaterThan(0);
+
+    model.faucetModeProperty.value = FaucetMode.MANUAL;
+    expect(model.faucetFlowRateProperty.value).toBe(0);
+  });
+
+  it("shows the water it adds in Match Leakage", () => {
+    model.faucetModeProperty.value = FaucetMode.MATCH_LEAKAGE;
+    model.stepOnce(0.016);
+    expect(model.faucetDrops.length).toBe(0);
+    model.waterTower.isHoleOpenProperty.value = true;
+    model.stepOnce(0.016);
+    expect(model.faucetDrops.length).toBe(1);
+  });
+
+  it("can match the fastest leak without running past the end of the handle", () => {
+    model.faucetModeProperty.value = FaucetMode.MATCH_LEAKAGE;
+    model.waterTower.isHoleOpenProperty.value = true;
+    model.waterTower.baseCenterProperty.value = new Vector2(0, MAX_TANK_BASE_Y);
+    model.waterTower.fill();
+    model.hose.isEnabledProperty.value = true;
+    model.hose.angleProperty.value = 0;
+    model.hose.outletYProperty.value = getMinOutletY(0);
+    model.stepOnce(0.016);
+    expect(model.faucetFlowRateProperty.value).toBeGreaterThan(0.9);
+    expect(model.faucetFlowRateProperty.value).toBeLessThan(1);
   });
 });
 

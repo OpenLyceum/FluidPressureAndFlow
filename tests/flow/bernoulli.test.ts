@@ -89,6 +89,35 @@ describe("Bernoulli's equation on the Flow screen", () => {
     expect(outlet as number).toBeLessThan(inlet as number);
   });
 
+  it("keeps P + ρgy the same at every height in a straight section, with and without friction", () => {
+    model.pipe.flowRateProperty.value = 10;
+    for (const hasFriction of [false, true]) {
+      model.pipe.isFrictionEnabledProperty.value = hasFriction;
+      const piezometric = [0.1, 0.3, 0.5, 0.7, 0.9].map((fraction) => {
+        const y = model.pipe.fractionToY(0, fraction);
+        return (model.getPressureAt(0, y) as number) + model.fluidDensityProperty.value * EARTH_GRAVITY * y;
+      });
+      for (const value of piezometric) {
+        expect(value).toBeCloseTo(piezometric[0] as number, 3);
+      }
+    }
+  });
+
+  it("loses more pressure to friction in a narrow pipe than in a wide one", () => {
+    model.pipe.isFrictionEnabledProperty.value = true;
+    const lossWithWalls = (bottomY: number, topY: number) => {
+      for (const section of model.pipe.crossSections) {
+        section.bottomYProperty.value = bottomY;
+        section.topYProperty.value = topY;
+      }
+      return (model.getPressureAt(-5, -2) as number) - (model.getPressureAt(5, -2) as number);
+    };
+    const wide = lossWithWalls(-4, 0);
+    const narrow = lossWithWalls(-2.5, -1.5);
+    expect(wide).toBeGreaterThan(0);
+    expect(narrow).toBeGreaterThan(wide);
+  });
+
   it("never reports a negative pressure, even at the highest flow through the narrowest pipe", () => {
     model.pipe.flowRateProperty.value = 10;
     for (const section of model.pipe.crossSections) {

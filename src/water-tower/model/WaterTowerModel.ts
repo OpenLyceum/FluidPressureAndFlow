@@ -30,7 +30,7 @@ import { WATER_TOWER_MODEL_COORDINATES, WATER_TOWER_MODEL_SETTINGS } from "../..
  * motion, which quantised the slowdown; the accumulator does not.
  */
 
-import { BooleanProperty, EnumerationProperty, NumberProperty } from "scenerystack/axon";
+import { BooleanProperty, EnumerationProperty, Multilink, NumberProperty } from "scenerystack/axon";
 import { Vector2 } from "scenerystack/dot";
 import { TimeSpeed } from "scenerystack/scenery-phet";
 import { Barometer } from "../../common/model/Barometer.js";
@@ -123,6 +123,15 @@ export class WaterTowerModel extends FluidPressureAndFlowModel {
     this.hose.isEnabledProperty.link(() => this.updateSensorValues());
     this.hose.outletYProperty.link(() => this.updateSensorValues());
     this.hose.angleProperty.link(() => this.updateSensorValues());
+
+    // The view disables the faucet while the tank is full, so in Manual mode it has
+    // to shut off too — whether the tank filled up or the mode changed over a full
+    // one. Otherwise it would pour on with a handle nobody can close.
+    Multilink.multilink([this.waterTower.isFullProperty, this.faucetModeProperty], (isFull, mode) => {
+      if (isFull && mode === FaucetMode.MANUAL) {
+        this.faucetFlowRateProperty.value = 0;
+      }
+    });
   }
 
   /** Where fluid leaves the system: the hole in the tank, or the hose nozzle. */
@@ -159,7 +168,8 @@ export class WaterTowerModel extends FluidPressureAndFlowModel {
    *
    * Inside the tank's water: air pressure at the free surface plus ρgh. Inside
    * the attached hose: the hydrostatic elevation term relative to its open
-   * nozzle. The free jet is at atmospheric pressure.
+   * nozzle, clamped at zero as on the Flow screen. The free jet is at
+   * atmospheric pressure.
    */
   public override getPressureAt(x: number, y: number): number | null {
     const base = this.waterTower.baseCenterProperty.value;
@@ -173,7 +183,12 @@ export class WaterTowerModel extends FluidPressureAndFlowModel {
       // Bernoulli between the hose point and the open nozzle: the speed is
       // constant through the hose, so only elevation changes its static
       // pressure. At the nozzle this correctly reduces to ambient pressure.
-      return this.getAirPressure(outlet.y) + this.fluidDensityProperty.value * EARTH_GRAVITY * (outlet.y - y);
+      // Far enough above the nozzle it would go negative, where a real column
+      // would break; see doc/model.md.
+      return Math.max(
+        0,
+        this.getAirPressure(outlet.y) + this.fluidDensityProperty.value * EARTH_GRAVITY * (outlet.y - y),
+      );
     }
     const isInTankWater =
       Math.abs(x - base.x) <= this.waterTower.getRadius() &&
@@ -267,21 +282,26 @@ export class WaterTowerModel extends FluidPressureAndFlowModel {
       // Put back precisely what left, so the head — and so the efflux speed —
       // holds steady while the student measures the jet.
       this.faucetFlowRateProperty.value = dt > 0 ? Math.min(1, volumeLost / (MAX_FAUCET_FLOW_RATE * dt)) : 0;
-      this.addToTank(volumeLost);
+      this.pourFaucet(volumeLost);
       return;
     }
 
-    const inflow = this.faucetFlowRateProperty.value * MAX_FAUCET_FLOW_RATE * dt;
-    if (inflow > 0) {
-      this.addToTank(inflow);
-      this.faucetDrops.push(
-        new WaterDrop(
-          FAUCET_POSITION.copy(),
-          new Vector2(0, 0),
-          Math.min(inflow, WATER_TOWER_MODEL_SETTINGS.MAX_FAUCET_DROP_VOLUME),
-        ),
-      );
+    this.pourFaucet(this.faucetFlowRateProperty.value * MAX_FAUCET_FLOW_RATE * dt);
+  }
+
+  /** Adds this step's inflow to the tank and emits a drop to show it falling. */
+  private pourFaucet(volume: number): void {
+    if (volume <= 0) {
+      return;
     }
+    this.addToTank(volume);
+    this.faucetDrops.push(
+      new WaterDrop(
+        FAUCET_POSITION.copy(),
+        new Vector2(0, 0),
+        Math.min(volume, WATER_TOWER_MODEL_SETTINGS.MAX_FAUCET_DROP_VOLUME),
+      ),
+    );
   }
 
   /** Adds fluid to the tank, up to its capacity. */

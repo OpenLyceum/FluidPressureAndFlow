@@ -52,7 +52,7 @@ export function formatValue(conversion: UnitConversion, siValue: number): string
 // ── Conversion factors ────────────────────────────────────────────────────────
 // Sourced from the PhET Java sim's Units.java and the HTML5 port's Units.js.
 
-/** Feet per metre. Also serves for ft/s per m/s. */
+/** Feet per metre. Also serves for ft/s per m/s and ft/s² per m/s². */
 const FEET_PER_METER: number = UNITS_SETTINGS.FEET_PER_METER;
 
 /** Atmospheres per pascal. */
@@ -63,9 +63,6 @@ const PSI_PER_PASCAL: number = UNITS_SETTINGS.PSI_PER_PASCAL;
 
 /** Pounds per cubic foot, per kg/m³. */
 const LB_PER_FT3_PER_KG_PER_M3 = 62.4 / 1000;
-
-/** ft/s² per m/s². Standard gravity is 32.16 ft/s² and 9.80665 m/s². */
-const FT_PER_S2_PER_M_PER_S2 = 32.16 / 9.80665;
 
 /** Square feet per square metre. */
 const FT2_PER_M2 = FEET_PER_METER * FEET_PER_METER;
@@ -92,7 +89,7 @@ const KG_PER_M3: UnitConversion = { factor: 1, decimalPlaces: 0 };
 const LB_PER_FT3: UnitConversion = { factor: LB_PER_FT3_PER_KG_PER_M3, decimalPlaces: 0 };
 
 const M_PER_S2: UnitConversion = { factor: 1, decimalPlaces: 1 };
-const FT_PER_S2: UnitConversion = { factor: FT_PER_S2_PER_M_PER_S2, decimalPlaces: 1 };
+const FT_PER_S2: UnitConversion = { factor: FEET_PER_METER, decimalPlaces: 1 };
 
 const LITERS_PER_SECOND: UnitConversion = { factor: LITERS_PER_M3, decimalPlaces: 0 };
 const FT3_PER_SECOND: UnitConversion = { factor: FT3_PER_M3, decimalPlaces: 0 };
